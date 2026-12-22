@@ -50,6 +50,7 @@ function luuTD(ngay) {
   const gui = () => { henLuu = null; Kho.luuTienDo(S.td).catch(e => bao(loiMang(e))); };
   ngay ? gui() : henLuu = setTimeout(gui, 20000);
 }
+addEventListener("visibilitychange", () => { if (!document.hidden && S.nguoi && S.hoSo && S.hoSo.cho) vaoApp(S.nguoi); });
 addEventListener("visibilitychange", () => { if (document.hidden && henLuu) { clearTimeout(henLuu); henLuu = null; Kho.luuTienDo(S.td).catch(() => { }); } });
 function chuoiNgay() { let n = 0; const d = new Date(); if (!S.td.ngay.includes(homNay(d))) d.setDate(d.getDate() - 1); while (S.td.ngay.includes(homNay(d))) { n++; d.setDate(d.getDate() - 1); } return n; }
 
@@ -65,7 +66,7 @@ addEventListener("popstate", e => {
 });
 const TAB = () => S.nguoi.gv ? [["hoc", "Bài học"], ["lop", "Lớp"], ["nd", "Nội dung"], ["tk", "Tài khoản"]] : [["hoc", "Học"], ["on", "Ôn câu sai"], ["tiendo", "Tiến độ"], ["tk", "Tài khoản"]];
 const khung = (dau, than, day = true) => `<header class="bang"><div>${dau}</div></header><main class="khung">${than}</main>` +
-  (day ? `<nav class="day">${TAB().map(([k, t]) => `<button data-a="tab" data-v="${k}" ${S.man.ten === k ? 'aria-current="page"' : ""}>${bt(k)}${t}</button>`).join("")}</nav>` : "");
+  (day ? `<nav class="day">${TAB().map(([k, t]) => `<button data-a="tab" data-v="${k}" ${S.man.ten === k ? 'aria-current="page"' : ""}>${bt(k)}${t}${k === "lop" && S.cho && S.cho.length ? `<i class="so-cho" aria-label="${S.cho.length} em chờ duyệt">${S.cho.length}</i>` : ""}</button>`).join("")}</nav>` : "");
 const lui = t => `<button class="lui" data-a="lui">‹ ${t}</button>`;
 
 /* ---------- Các màn hình ---------- */
@@ -87,14 +88,16 @@ const MAN = {
 <label class="dk"><input type="checkbox" id="dk-dy" required><span>Em và bố mẹ (người giám hộ) đã đọc và đồng ý cho app lưu các thông tin trên.</span></label>
 <button class="nut rong">Bắt đầu học</button></form><p style="text-align:center;margin-top:8px"><button class="mo" data-a="ra">Dùng Gmail khác</button></p></main>`;
   },
+  cho: () => `<div class="khung trong"><h2>Đang chờ thầy duyệt</h2><p>Em <b>${thoat(S.hoSo.ten)}</b> đã đăng ký lớp ${thoat(S.hoSo.lop)} bằng Gmail ${thoat(S.nguoi.email)}.</p><p>Em nhắn thầy để được duyệt. Duyệt xong, em mở lại app hoặc bấm nút dưới đây là vào học được.</p><button class="nut" data-a="tailai">Kiểm tra lại</button>${DUNG_THU ? `<p style="margin-top:14px"><button class="nut phu" data-a="thuduyet">Bản dùng thử: giả làm thầy duyệt</button></p>` : ""}<p style="margin-top:14px"><button class="mo" data-a="ra">Dùng Gmail khác</button></p></div>`,
+  hethan: () => `<div class="khung trong"><h2>Tài khoản đã hết hạn</h2><p>Hạn sử dụng của em đã hết từ ngày ${ngayVN(S.hoSo.han)}. Em nhắn thầy để gia hạn.</p><p>Kết quả học của em vẫn được giữ nguyên.</p><button class="nut" data-a="tailai">Kiểm tra lại</button><p style="margin-top:14px"><button class="mo" data-a="ra">Đăng xuất</button></p></div>`,
   khoa: () => `<div class="khung trong"><h2>Tài khoản đang bị khóa</h2><p>Em liên hệ thầy để mở lại.</p><button class="nut phu" data-a="ra">Đăng xuất</button></div>`,
   hoc() {
     const ds = baiHoc().filter(b => b.khoi === S.khoi), ch = [...new Set(ds.map(b => b.chuong))];
     const gan = ds.filter(b => S.td.bai[b.id]).pop(), chMo = Math.max(0, gan ? ch.indexOf(gan.chuong) : 0);
     const ten = (S.hoSo ? S.hoSo.ten : S.nguoi.ten).trim().split(/\s+/).pop(), n = chuoiNgay();
-    const loi = S.nguoi.gv ? "Thầy xem app đúng như học sinh thấy." : n > 1 ? `Em đã học ${n} ngày liên tiếp.` : S.td.ngay.length ? "Hôm nay làm một bài nhé." : "Chọn một bài để bắt đầu.";
+    const loi = S.nguoi.gv ? "Thầy xem app đúng như học sinh thấy." : n > 1 ? `Em đã học ${n} ngày liên tiếp.` : S.td.ngay.length ? "Hôm nay làm một bài nhé." : "Chọn một bài để bắt đầu.", nhacHan = !S.nguoi.gv && S.hoSo.han && conNgay(S.hoSo.han) <= 15 ? `<div class="luuy">Tài khoản của em còn ${conNgay(S.hoSo.han)} ngày. Em nhắn thầy để gia hạn.</div>` : "";
     return khung(`<div class="chao"><img src="logo-nho.png" alt="" width="56" height="56"><div><h1>${S.nguoi.gv ? thoat(APP) : "Chào " + thoat(ten)}</h1><p>${loi}</p></div></div><div class="khoi">${KHOI.map(k => `<button data-a="khoi" data-v="${k}" aria-pressed="${k === S.khoi}">${k.replace("Ôn thi ", "")}</button>`).join("")}</div>`,
-      `<div class="tab" role="tablist">${(S.khoi === "Ôn thi HSA" ? [["cd", "Chuyên đề"], ["de", "Đề luyện"]] : [["bai", "Bài học"], ["1", "Học kì 1"], ["2", "Học kì 2"]]).map(([k, t]) => `<button role="tab" data-a="${S.khoi === "Ôn thi HSA" ? "tabhsa" : "tabhk"}" data-v="${k}" aria-selected="${k === (S.khoi === "Ôn thi HSA" ? S.hsa : S.hk)}">${t}</button>`).join("")}</div>` + (S.khoi === "Ôn thi HSA" && S.hsa === "de" ? dsDe() : S.khoi !== "Ôn thi HSA" && S.hk !== "bai" ? dsHK(S.khoi, S.hk) : ch.map((c, ci) => {
+      nhacHan + `<div class="tab" role="tablist">${(S.khoi === "Ôn thi HSA" ? [["cd", "Chuyên đề"], ["de", "Đề luyện"]] : [["bai", "Bài học"], ["1", "Học kì 1"], ["2", "Học kì 2"]]).map(([k, t]) => `<button role="tab" data-a="${S.khoi === "Ôn thi HSA" ? "tabhsa" : "tabhk"}" data-v="${k}" aria-selected="${k === (S.khoi === "Ôn thi HSA" ? S.hsa : S.hk)}">${t}</button>`).join("")}</div>` + (S.khoi === "Ôn thi HSA" && S.hsa === "de" ? dsDe() : S.khoi !== "Ôn thi HSA" && S.hk !== "bai" ? dsHK(S.khoi, S.hk) : ch.map((c, ci) => {
         const trong = ds.filter(b => b.chuong === c), khoa = S.khoi + c, mo = S.mo[khoa] ?? (ci === chMo);
         return `<h2 class="chuong"><button data-a="chuong" data-v="${thoat(khoa)}" aria-expanded="${mo}"><span>${thoat(c)}</span><small>${trong.length} bài</small></button></h2>` + (mo ? `<div class="trong-chuong">` + trong.map(b => {
           const k = S.td.bai[b.id], p = k && b.cau.length ? Math.min(100, pt(k.tot, b.cau.length)) : 0;
@@ -152,16 +155,16 @@ ${saiDS.length ? `<h3 style="margin:20px 0 6px">Câu cần xem lại</h3>${saiDS
   },
   tk() {
     return khung(`<h1>Tài khoản</h1><p>${thoat(S.nguoi.email)}</p>`,
-      (S.nguoi.gv ? "" : `<form data-f="ten"><label class="o"><span>Họ và tên</span><input type="text" id="tk-ten" required minlength="2" maxlength="60" value="${thoat(S.hoSo.ten)}"></label><button class="nut phu">Lưu tên</button></form><p style="margin-top:14px" class="mo">Mã lớp: ${thoat(S.hoSo.lop)}. Muốn đổi lớp, em nhắn thầy.</p>`) +
+      (S.nguoi.gv ? "" : `<form data-f="ten"><label class="o"><span>Họ và tên</span><input type="text" id="tk-ten" required minlength="2" maxlength="60" value="${thoat(S.hoSo.ten)}"></label><button class="nut phu">Lưu tên</button></form><p style="margin-top:14px" class="mo">Mã lớp: ${thoat(S.hoSo.lop)}. Muốn đổi lớp, em nhắn thầy.</p>${S.hoSo.han ? `<p class="mo">Hạn sử dụng: đến ${ngayVN(S.hoSo.han)}.</p>` : ""}`) +
       `<button class="nut phu rong" style="margin-top:18px" data-a="huongdan">Hướng dẫn sử dụng</button><div class="the" style="margin-top:18px"><h3>Cài app lên màn hình chính</h3>${S.cai ? `<button class="nut" style="margin-top:10px" data-a="cai">Cài app</button>` : `<ul style="margin:8px 0 0"><li><b>Android:</b> mở link bằng Chrome, bấm ⋮, chọn Thêm vào màn hình chính (hoặc Cài đặt ứng dụng).</li><li><b>iPhone:</b> mở link bằng Safari, bấm nút Chia sẻ, chọn Thêm vào MH chính.</li></ul>`}</div>
 <button class="nut do rong" data-a="ra">Đăng xuất</button>`);
   },
   lop() {
     const l = S.lop, h = S.hs;
     const dau = S.man.ma ? `${lui("Các lớp")}<h1>${thoat(S.man.tl)}</h1><p>Mã lớp: ${thoat(S.man.ma)}</p>` : "<h1>Lớp</h1><p>Gửi mã lớp cho học sinh để các em đăng ký.</p>";
-    if (S.man.ma) return khung(dau, !h ? '<p class="mo">Đang tải…</p>' : !h.length ? '<div class="trong"><h2>Chưa có học sinh</h2><p>Gửi link app và mã lớp cho các em.</p></div>'
-      : (DUNG_THU ? '<p class="mo">Dữ liệu mẫu, không phải học sinh thật.</p>' : "") + `<button class="nut phu" data-a="chepBang">Chép bảng để dán vào Excel</button>` + h.map(x => `<div class="dong"><div><b>${thoat(x.ten)}</b><br><span class="mo">${x.lam ? `${x.soBai} bài, ${x.lam} câu, đúng ${pt(x.dung, x.lam)}%. ` : ""}${tkDe(x).chu}${x.cuoi ? `Học gần nhất ${new Date(x.cuoi).toLocaleDateString("vi-VN")}` : "Chưa làm bài nào"}</span></div><button data-a="khoa" data-v="${thoat(x.uid)}">${x.khoa ? "Mở khóa" : "Khóa"}</button></div>`).join(""));
-    return khung(dau, (!l ? '<p class="mo">Đang tải…</p>' : l.map(x => `<button class="bai" data-a="xemlop" data-v="${thoat(x.ma)}"><span class="giua"><b>${thoat(x.ten)}</b><span class="mo">Mã: ${thoat(x.ma)}</span></span>›</button>`).join("") || '<p class="mo">Chưa có lớp nào.</p>') +
+    if (S.man.ma) return khung(dau, (h ? veCho() : "") + (!h ? '<p class="mo">Đang tải…</p>' : !h.length ? '<div class="trong"><h2>Chưa có học sinh</h2><p>Gửi link app và mã lớp cho các em.</p></div>'
+      : (DUNG_THU ? '<p class="mo">Dữ liệu mẫu, không phải học sinh thật.</p>' : "") + `<button class="nut phu" data-a="chepBang">Chép bảng để dán vào Excel</button>` + h.filter(x => !x.cho).map(x => `<div class="dong"><div><b>${thoat(x.ten)}</b><br><span class="mo">${chuHan(x.han)}${x.lam ? `${x.soBai} bài, ${x.lam} câu, đúng ${pt(x.dung, x.lam)}%. ` : ""}${tkDe(x).chu}${x.cuoi ? `Học gần nhất ${new Date(x.cuoi).toLocaleDateString("vi-VN")}` : "Chưa làm bài nào"}</span></div><button data-a="giahan" data-v="${thoat(x.uid)}">Gia hạn</button><button data-a="khoa" data-v="${thoat(x.uid)}">${x.khoa ? "Mở khóa" : "Khóa"}</button></div>`).join("")));
+    return khung(dau, (l ? veCho() : "") + (!l ? '<p class="mo">Đang tải…</p>' : l.map(x => `<button class="bai" data-a="xemlop" data-v="${thoat(x.ma)}"><span class="giua"><b>${thoat(x.ten)}</b><span class="mo">Mã: ${thoat(x.ma)}</span></span>›</button>`).join("") || '<p class="mo">Chưa có lớp nào.</p>') +
       `<form data-f="lop" class="the" style="margin-top:24px"><h3 style="margin-bottom:10px">Tạo lớp mới</h3><label class="o"><span>Tên lớp</span><input type="text" id="l-ten" required maxlength="40" placeholder="11A1"></label><label class="o"><span>Mã lớp</span><input type="text" id="l-ma" required pattern="[A-Za-z0-9\\-]{4,20}" autocapitalize="characters" placeholder="TOAN11A1-2026"><small>4 đến 20 ký tự: chữ không dấu, số, dấu gạch ngang. Nên đặt khó đoán.</small></label><button class="nut">Tạo lớp</button></form>`);
   },
   nd() {
@@ -246,7 +249,7 @@ ${MAU}`;
 
 function ve() {
   const f = document.activeElement && document.activeElement.id;
-  $("#app").innerHTML = !S.nguoi ? MAN.vao() : S.khoaTK ? MAN.khoa() : !S.nguoi.gv && !S.hoSo ? MAN.dangky() : (MAN[S.man.ten] || MAN.hoc)();
+  $("#app").innerHTML = !S.nguoi ? MAN.vao() : S.khoaTK ? (S.hoSo.cho ? MAN.cho() : S.hoSo.khoa ? MAN.khoa() : MAN.hethan()) : !S.nguoi.gv && !S.hoSo ? MAN.dangky() : (MAN[S.man.ten] || MAN.hoc)();
   if (f === "tln" && $("#tln") && !$("#tln").disabled) $("#tln").focus();
 }
 
@@ -296,19 +299,26 @@ async function chep(t, m) { try { await navigator.clipboard.writeText(t); bao(m)
 
 /* ---------- Tải dữ liệu ---------- */
 async function taiND() { S.nd = await Kho.noiDung(); gopBai(); }
-async function taiLop() { S.lop = null; ve(); try { S.lop = (await Kho.lop()).sort((a, b) => a.ten.localeCompare(b.ten, "vi", { numeric: true })); } catch (e) { S.lop = []; bao(loiMang(e)); } if (S.man.ten === "lop" && !S.man.ma) ve(); }
+async function taiLop() { S.lop = null; ve(); await taiCho(); try { S.lop = (await Kho.lop()).sort((a, b) => a.ten.localeCompare(b.ten, "vi", { numeric: true })); } catch (e) { S.lop = []; bao(loiMang(e)); } if (S.man.ten === "lop" && !S.man.ma) ve(); }
+const ngayVN = t => new Date(t).toLocaleDateString("vi-VN"), hetHan = h => !!h && h < Date.now();
+const conNgay = h => Math.ceil((h - Date.now()) / 864e5);
+const chuHan = h => !h ? "Không giới hạn thời gian. " : hetHan(h) ? `<span class="sai">Hết hạn từ ${ngayVN(h)}.</span> ` : conNgay(h) <= 30 ? `<span class="sai">Còn ${conNgay(h)} ngày, đến ${ngayVN(h)}.</span> ` : `Hạn đến ${ngayVN(h)}. `;
+async function taiCho() { try { S.cho = (await Kho.choDuyet()).sort((a, b) => a.tao - b.tao); } catch (e) { S.cho = S.cho || []; } }
+const dsCho = () => (S.cho || []).filter(x => !S.man.ma || x.lop === S.man.ma);
+const veCho = () => { const ds = dsCho(); return !ds.length ? "" : `<section class="the" style="margin-bottom:18px"><h3>Chờ duyệt (${ds.length})</h3><p class="mo">Các em này chưa vào app được cho đến khi thầy duyệt.</p>${ds.map(x => `<div class="dong"><div><b>${thoat(x.ten)}</b><br><span class="mo">${thoat(x.email)}<br>${S.man.ma ? "" : `Lớp ${thoat(x.lop)}, `}đăng ký ${new Date(x.tao).toLocaleDateString("vi-VN")}</span></div><button data-a="tuchoi" data-v="${thoat(x.uid)}" style="color:var(--do)">Từ chối</button><button class="duyet" data-a="duyet" data-v="${thoat(x.uid)}">Duyệt</button></div>`).join("")}${ds.length > 1 ? `<button class="nut rong" style="margin-top:14px" data-a="duyethet">Duyệt tất cả ${ds.length} em</button>` : ""}</section>`; };
 async function taiHS(ma) { S.hs = null; ve(); try { const h = await Kho.hocSinh(ma); S.hs = h.sort((a, b) => a.ten.trim().split(/\s+/).pop().localeCompare(b.ten.trim().split(/\s+/).pop(), "vi")); } catch (e) { S.hs = []; bao(loiMang(e)); } if (S.man.ma === ma) ve(); }
 async function vaoApp(u) {
-  S.nguoi = u; S.hoSo = null; S.khoaTK = false; S.lt = null; S.nhap = {}; S.thi = u ? nho.doc("thi." + u.uid, null) : null; S.ds = null;
+  S.nguoi = u; S.hoSo = null; S.khoaTK = false; S.cho = null; S.lt = null; S.nhap = {}; S.thi = u ? nho.doc("thi." + u.uid, null) : null; S.ds = null;
   if (u) {
     $("#app").innerHTML = '<p class="cho">Đang mở bài học…</p>';
     try {
-      if (!u.gv) { S.hoSo = await Kho.hoSo(); S.khoaTK = !!(S.hoSo && S.hoSo.khoa); }
+      if (!u.gv) { S.hoSo = await Kho.hoSo(); S.khoaTK = !!(S.hoSo && (S.hoSo.khoa || hetHan(S.hoSo.han))); }
       const may = nho.doc("td." + u.uid, null);
       if (S.hoSo && !S.khoaTK) { const xa = await Kho.tienDo(); S.td = xa && (!may || xa.cap >= may.cap) ? xa : may || tienDoMoi(S.hoSo.lop); S.td.lop = S.hoSo.lop; }
       else S.td = may || tienDoMoi("");
       S.td.de = S.td.de || {};
       if ((S.hoSo || u.gv) && !S.khoaTK) await taiND().catch(e => bao(loiMang(e)));
+      if (u.gv) await taiCho();
     } catch (e) {
       $("#app").innerHTML = `<div class="khung trong"><h2>Chưa mở được</h2><p>${thoat(loiMang(e))}</p><button class="nut" data-a="tailai">Thử lại</button></div>`; return;
     }
@@ -353,20 +363,26 @@ const HD_GV = `**1. Tạo lớp**
 **2. Theo dõi**
 - Bấm vào lớp để xem số bài, số câu, tỉ lệ đúng, điểm đề HSA, điểm đề giữa kì, cuối kì và ngày học gần nhất.
 - Chép bảng rồi dán vào Excel nếu cần lưu.
-- Khóa tài khoản lạ hoặc học sinh đã nghỉ.
+- Khóa học sinh đã nghỉ hoặc hết hạn học.
 
-**3. Gắn video**
+**3. Duyệt học sinh mới**
+- Em nào đăng ký xong cũng phải chờ thầy duyệt mới vào học được. Số em đang chờ hiện ở nút Lớp.
+- Vào Lớp, xem tên và Gmail từng em rồi bấm Duyệt hoặc Từ chối. Nhiều em thì bấm Duyệt tất cả. Mỗi em được duyệt có hạn 1 năm.
+- Trong lớp, bấm Gia hạn để thêm 1 năm hoặc cho dùng không giới hạn. Hết hạn thì app tự khóa, kết quả học vẫn giữ.
+- Bấm nhầm Từ chối thì mở lớp đó ra, bấm Mở khóa.
+
+**4. Gắn video**
 - Vào Nội dung, bấm Sửa ở bài cần gắn, dán link YouTube, bấm Lưu video.
 
-**4. Thêm hoặc sửa bài**
+**5. Thêm hoặc sửa bài**
 - Bấm Chép lời nhắc cho Claude, dán vào Claude cùng file Word.
 - Chép kết quả vào Thêm bài mới, bấm Kiểm tra và xem trước, đọc lại đáp án rồi Lưu.
 
-**5. Thêm đề giữa kì, cuối kì**
+**6. Thêm đề giữa kì, cuối kì**
 - Làm như thêm bài mới, gửi Claude file Word của đề. Dòng @bai ghi chương là Đề ôn giữa kì 1, Đề ôn cuối kì 1, Đề ôn giữa kì 2 hoặc Đề ôn cuối kì 2.
 - Đề hiện trong thẻ Học kì của khối đó, làm bấm giờ 90 phút, chấm thang điểm 10.
 
-**6. Lưu ý**
+**7. Lưu ý**
 - Đọc lại đáp án trước khi giao bài.
 - Kết quả trong app để theo dõi việc tự học, không nên lấy làm điểm chính thức.
 - App vẽ được đồ thị, bảng biến thiên và hình học đơn giản. Xem kỹ hình ở bước Kiểm tra và xem trước rồi mới lưu.`;
@@ -527,7 +543,13 @@ const LAM_THI = {
 const LAM = {
   async vao(v) { try { await Kho.vao(v); } catch (e) { bao(loiMang(e)); } },
   ra: () => xacNhan("Đăng xuất khỏi app?", "Đăng xuất", async () => { if (henLuu) { clearTimeout(henLuu); henLuu = null; await Kho.luuTienDo(S.td).catch(() => { }); } await Kho.ra(); }),
-  tailai: () => vaoApp(S.nguoi),
+  async tailai() { await vaoApp(S.nguoi); if (S.hoSo && S.hoSo.cho) bao("Thầy chưa duyệt, em chờ thêm nhé."); },
+  async thuduyet() { await Kho.thuDuyet(); await vaoApp(S.nguoi); },
+  async duyet(v) { const h = S.cho.find(x => x.uid === v); await Kho.duyet(v, true); S.cho = S.cho.filter(x => x !== h); ve(); bao(`Đã duyệt ${h.ten}, dùng đến ${ngayVN(themNam(0))}.`); if (S.man.ma) taiHS(S.man.ma); },
+  giahan(v) { const h = S.hs.find(x => x.uid === v), m = themNam(h.han); $("#phu").innerHTML = `<div class="nenmo"><div class="tam" role="dialog" aria-modal="true"><div class="dau"><h3>${thoat(h.ten)}</h3><button data-a="dong">Đóng</button></div><p style="margin:4px 0 16px">${chuHan(h.han)}</p><button class="nut rong" data-a="dathan" data-v="${thoat(v)}|${m}">Thêm 1 năm, đến ${ngayVN(m)}</button>${h.han ? `<button class="nut phu rong" style="margin-top:10px" data-a="dathan" data-v="${thoat(v)}|0">Không giới hạn thời gian</button>` : ""}</div></div>`; },
+  async dathan(v) { const [u, t] = v.split("|"), h = S.hs.find(x => x.uid === u); await Kho.datHan(u, +t); h.han = +t; $("#phu").innerHTML = ""; ve(); bao(+t ? `${h.ten} dùng đến ${ngayVN(+t)}.` : `${h.ten} dùng không giới hạn.`); },
+  tuchoi(v) { const h = S.cho.find(x => x.uid === v); xacNhan(`Từ chối ${h.ten}? Em này sẽ không vào app được. Thầy vẫn có thể mở lại trong danh sách lớp.`, "Từ chối", async () => { await Kho.duyet(v, false); S.cho = S.cho.filter(x => x !== h); ve(); if (S.man.ma) taiHS(S.man.ma); }); },
+  duyethet() { const ds = dsCho(); xacNhan(`Duyệt tất cả ${ds.length} học sinh đang chờ?`, "Duyệt tất cả", async () => { try { for (const h of ds) { await Kho.duyet(h.uid, true); S.cho = S.cho.filter(x => x !== h); } bao(`Đã duyệt ${ds.length} học sinh.`); } finally { ve(); if (S.man.ma) taiHS(S.man.ma); } }); },
   huongdan: () => di("hd"),
   chepLink: () => chep(location.href.split("#")[0], "Đã chép link. Dán vào Chrome hoặc Safari."),
   tab(v) { S.man.ma = null; di(v); if (v === "lop") taiLop(); },
@@ -557,7 +579,7 @@ const LAM = {
   async cai() { S.cai.prompt(); await S.cai.userChoice; S.cai = null; ve(); },
   xemlop(v) { di("lop", { ma: v, tl: S.lop.find(l => l.ma === v).ten }); taiHS(v); },
   khoa(v) { const h = S.hs.find(x => x.uid === v); xacNhan(h.khoa ? `Mở khóa cho ${h.ten}?` : `Khóa tài khoản của ${h.ten}? Em này sẽ không vào app được.`, h.khoa ? "Mở khóa" : "Khóa", async () => { await Kho.khoa(v, !h.khoa); h.khoa = !h.khoa; ve(); }); },
-  chepBang() { const o = t => /^[=+\-@]/.test(t) ? "'" + t : t; chep([["Họ tên", "Gmail", "Số bài", "Số câu", "Câu đúng", "Tỉ lệ đúng (%)", "Số đề HSA", "Điểm HSA cao nhất", "Số đề giữa kì, cuối kì", "Điểm cao nhất", "Chi tiết từng kì", "Học gần nhất"], ...S.hs.map(x => [o(x.ten), o(x.email), x.soBai, x.lam, x.dung, pt(x.dung, x.lam), ...tkDe(x).cot, x.cuoi ? new Date(x.cuoi).toLocaleDateString("vi-VN") : ""])].map(r => r.join("\t")).join("\n"), "Đã chép. Mở Excel và bấm Ctrl + V."); },
+  chepBang() { const o = t => /^[=+\-@]/.test(t) ? "'" + t : t; chep([["Họ tên", "Gmail", "Số bài", "Số câu", "Câu đúng", "Tỉ lệ đúng (%)", "Số đề HSA", "Điểm HSA cao nhất", "Số đề giữa kì, cuối kì", "Điểm cao nhất", "Chi tiết từng kì", "Học gần nhất", "Hạn sử dụng"], ...S.hs.filter(x => !x.cho).map(x => [o(x.ten), o(x.email), x.soBai, x.lam, x.dung, pt(x.dung, x.lam), ...tkDe(x).cot, x.cuoi ? new Date(x.cuoi).toLocaleDateString("vi-VN") : "", x.han ? ngayVN(x.han) : "Không giới hạn"])].map(r => r.join("\t")).join("\n"), "Đã chép. Mở Excel và bấm Ctrl + V."); },
   soan(v) { S.nhap = {}; di("soan", { id: v || null }); },
   suand: v => di("suand", { id: v }),
   chepNhac: () => chep(NHAC(), "Đã chép lời nhắc. Dán vào Claude cùng file Word."),

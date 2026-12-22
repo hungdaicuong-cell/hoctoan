@@ -9,6 +9,8 @@ const nho = {
   xoa(k) { delete this.tam[k]; try { localStorage.removeItem("hthung." + k); } catch (e) { } }
 };
 const homNay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+/* Hạn sử dụng: 0 hoặc không có nghĩa là không giới hạn */
+const themNam = t => { const d = new Date(Math.max(Date.now(), t || 0)); d.setFullYear(d.getFullYear() + 1); return d.getTime(); };
 const tienDoMoi = lop => ({ lop, bai: {}, sai: [], ngay: [], cap: 0, de: {} });
 
 /* ---------- Dùng thử ---------- */
@@ -21,7 +23,11 @@ const KhoThu = {
   },
   async ra() { nho.xoa("thu.nguoi"); this.nguoi = null; this.cb(null); },
   async hoSo() { return nho.doc("thu.hoso", null); },
-  async dangKy(h) { if (!(await this.timLop(h.lop))) throw Error("Mã lớp không đúng. Bản dùng thử nhận mã TOAN11A1."); nho.ghi("thu.hoso", h); },
+  async dangKy(h) { if (!(await this.timLop(h.lop))) throw Error("Mã lớp không đúng. Bản dùng thử nhận mã TOAN11A1."); nho.ghi("thu.hoso", { ...h, khoa: true, cho: true }); },
+  async thuDuyet() { nho.ghi("thu.hoso", { ...nho.doc("thu.hoso", {}), khoa: false, cho: false, han: themNam(0) }); },
+  async datHan(uid, han) { const h = nho.doc("thu.han", {}); h[uid] = han; nho.ghi("thu.han", h); },
+  async choDuyet() { return nho.doc("thu.cho", [{ uid: "c1", ten: "Học sinh mẫu 5", email: "mau5@vidu", lop: "TOAN11A1", tao: Date.now() - 36e5 }, { uid: "c2", ten: "Học sinh mẫu 6", email: "mau6@vidu", lop: "K62HUNG", tao: Date.now() - 6e5 }]); },
+  async duyet(uid) { nho.ghi("thu.cho", (await this.choDuyet()).filter(x => x.uid !== uid)); },
   async doiTen(ten) { const h = nho.doc("thu.hoso", {}); h.ten = ten; nho.ghi("thu.hoso", h); },
   async tienDo() { return nho.doc("thu.tiendo", null); },
   async luuTienDo(t) { nho.ghi("thu.tiendo", t); },
@@ -33,7 +39,7 @@ const KhoThu = {
     const nay = Date.now(), n = 864e5;
     const mau = ma === "TOAN11A1" ? [["Học sinh mẫu 1", 5, 30, 26, 0], ["Học sinh mẫu 2", 3, 18, 11, 1], ["Học sinh mẫu 3", 1, 6, 2, 6], ["Học sinh mẫu 4", 0, 0, 0, null]] : [];
     const khoa = nho.doc("thu.khoa", {});
-    return mau.map((m, i) => ({ uid: "m" + i, ten: m[0], email: `mau${i + 1}@vidu`, khoa: !!khoa["m" + i], soBai: m[1], lam: m[2], dung: m[3], cuoi: m[4] === null ? 0 : nay - m[4] * n, de: i === 0 ? [{ id: "hsa01", tot: 38, lan: 1 }, { id: "hk11-1-1", tot: 8.25, lan: 2 }] : i === 1 ? [{ id: "hk11-1-1", tot: 6.5, lan: 1 }] : [] }));
+    return mau.map((m, i) => ({ uid: "m" + i, ten: m[0], email: `mau${i + 1}@vidu`, khoa: !!khoa["m" + i], han: nho.doc("thu.han", { m0: themNam(0), m1: nay - 3 * n })["m" + i] || 0, soBai: m[1], lam: m[2], dung: m[3], cuoi: m[4] === null ? 0 : nay - m[4] * n, de: i === 0 ? [{ id: "hsa01", tot: 38, lan: 1 }, { id: "hk11-1-1", tot: 8.25, lan: 2 }] : i === 1 ? [{ id: "hk11-1-1", tot: 6.5, lan: 1 }] : [] }));
   },
   async khoa(uid, v) { const k = nho.doc("thu.khoa", {}); k[uid] = v; nho.ghi("thu.khoa", k); },
   async noiDung() { return nho.doc("thu.nd", { bai: {}, video: {}, an: [] }); },
@@ -63,7 +69,10 @@ const KhoFB = {
   async hoSo() { return this.lay("users", this.nguoi.uid); },
   async dangKy(h) {
     if (!(await this.timLop(h.lop))) throw Error("Mã lớp không đúng. Em kiểm tra lại mã thầy gửi.");
-    await FB.setDoc(this.d("users", this.nguoi.uid), { ten: h.ten, lop: h.lop, email: this.nguoi.email, khoa: false, dongY: true, tao: Date.now() });
+    const d = this.d("users", this.nguoi.uid), v = { ten: h.ten, lop: h.lop, email: this.nguoi.email, dongY: true, tao: Date.now() };
+    /* Đăng ký ở trạng thái chờ duyệt. Khi thầy chưa dán quy tắc mới trong Firebase thì đăng ký theo cách cũ */
+    try { await FB.setDoc(d, { ...v, khoa: true, cho: true }); }
+    catch (e) { if (!/permission/.test(e.code || e.message)) throw e; await FB.setDoc(d, { ...v, khoa: false }); }
   },
   async doiTen(ten) { await FB.updateDoc(this.d("users", this.nguoi.uid), { ten }); },
   async tienDo() { return this.lay("tiendo", this.nguoi.uid); },
@@ -77,10 +86,13 @@ const KhoFB = {
     const td = Object.fromEntries(t.docs.map(x => [x.id, x.data()]));
     return u.docs.map(x => {
       const h = x.data(), b = Object.values((td[x.id] || {}).bai || {});
-      return { uid: x.id, ten: h.ten, email: h.email, khoa: h.khoa, soBai: b.filter(k => k.lam).length, lam: b.reduce((s, k) => s + (k.lam || 0), 0), dung: b.reduce((s, k) => s + (k.dung || 0), 0), cuoi: (td[x.id] || {}).cap || 0, de: Object.entries((td[x.id] || {}).de || {}).map(([id, d]) => ({ id, ...d })) };
+      return { uid: x.id, ten: h.ten, email: h.email, khoa: h.khoa, cho: !!h.cho, han: h.han || 0, soBai: b.filter(k => k.lam).length, lam: b.reduce((s, k) => s + (k.lam || 0), 0), dung: b.reduce((s, k) => s + (k.dung || 0), 0), cuoi: (td[x.id] || {}).cap || 0, de: Object.entries((td[x.id] || {}).de || {}).map(([id, d]) => ({ id, ...d })) };
     });
   },
   async khoa(uid, v) { await FB.updateDoc(this.d("users", uid), { khoa: v }); },
+  async choDuyet() { return (await FB.getDocs(FB.query(FB.collection(this.db, "users"), FB.where("cho", "==", true)))).docs.map(x => { const h = x.data(); return { uid: x.id, ten: h.ten, email: h.email, lop: h.lop, tao: h.tao }; }); },
+  async duyet(uid, ok) { await FB.updateDoc(this.d("users", uid), { khoa: !ok, cho: false, ...(ok ? { han: themNam(0) } : {}) }); },
+  async datHan(uid, han) { await FB.updateDoc(this.d("users", uid), { han }); },
   /* Nội dung thầy thêm: chỉ tải lại khi số phiên bản đổi, để tiết kiệm lượt đọc miễn phí */
   async noiDung() {
     const c = await this.lay("cauhinh", "chung") || { phienBan: 0, video: {}, an: [] };
