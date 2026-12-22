@@ -33,7 +33,7 @@ const KhoThu = {
     const nay = Date.now(), n = 864e5;
     const mau = ma === "TOAN11A1" ? [["Học sinh mẫu 1", 5, 30, 26, 0], ["Học sinh mẫu 2", 3, 18, 11, 1], ["Học sinh mẫu 3", 1, 6, 2, 6], ["Học sinh mẫu 4", 0, 0, 0, null]] : [];
     const khoa = nho.doc("thu.khoa", {});
-    return mau.map((m, i) => ({ uid: "m" + i, ten: m[0], email: `mau${i + 1}@vidu`, khoa: !!khoa["m" + i], soBai: m[1], lam: m[2], dung: m[3], cuoi: m[4] === null ? 0 : nay - m[4] * n, de: i === 0 ? [{ tot: 38, lan: 1 }] : [] }));
+    return mau.map((m, i) => ({ uid: "m" + i, ten: m[0], email: `mau${i + 1}@vidu`, khoa: !!khoa["m" + i], soBai: m[1], lam: m[2], dung: m[3], cuoi: m[4] === null ? 0 : nay - m[4] * n, de: i === 0 ? [{ id: "hsa01", tot: 38, lan: 1 }, { id: "hk11-1-1", tot: 8.25, lan: 2 }] : i === 1 ? [{ id: "hk11-1-1", tot: 6.5, lan: 1 }] : [] }));
   },
   async khoa(uid, v) { const k = nho.doc("thu.khoa", {}); k[uid] = v; nho.ghi("thu.khoa", k); },
   async noiDung() { return nho.doc("thu.nd", { bai: {}, video: {}, an: [] }); },
@@ -77,7 +77,7 @@ const KhoFB = {
     const td = Object.fromEntries(t.docs.map(x => [x.id, x.data()]));
     return u.docs.map(x => {
       const h = x.data(), b = Object.values((td[x.id] || {}).bai || {});
-      return { uid: x.id, ten: h.ten, email: h.email, khoa: h.khoa, soBai: b.filter(k => k.lam).length, lam: b.reduce((s, k) => s + (k.lam || 0), 0), dung: b.reduce((s, k) => s + (k.dung || 0), 0), cuoi: (td[x.id] || {}).cap || 0, de: Object.values((td[x.id] || {}).de || {}) };
+      return { uid: x.id, ten: h.ten, email: h.email, khoa: h.khoa, soBai: b.filter(k => k.lam).length, lam: b.reduce((s, k) => s + (k.lam || 0), 0), dung: b.reduce((s, k) => s + (k.dung || 0), 0), cuoi: (td[x.id] || {}).cap || 0, de: Object.entries((td[x.id] || {}).de || {}).map(([id, d]) => ({ id, ...d })) };
     });
   },
   async khoa(uid, v) { await FB.updateDoc(this.d("users", uid), { khoa: v }); },

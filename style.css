@@ -121,3 +121,7 @@ label.dk{display:flex;gap:12px;align-items:flex-start;margin:0 0 16px;font-size:
 @media(min-width:900px){.thi .than{grid-template-columns:minmax(0,1fr) 330px}.thi aside{display:block;position:sticky;top:84px}.thi>footer .ds{display:none}.thi .cauhoi{font-size:18px}}
 .doc3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;margin:0 0 18px}.doc3 b{display:block;font-size:30px;font-weight:800;line-height:1.2;color:var(--xanh)}.doc3 span{font-size:14px;color:var(--mo)}
 .tab+.chuong{border:0}
+
+/* ôn học kì */
+.muc{font-size:18px;margin:6px 0 4px}.muc:not(:first-of-type){margin-top:30px}.phan{font-size:14px;color:var(--mo);font-weight:600;margin:0 0 2px}
+.tomtat>details{border-bottom:1px solid var(--ke)}.tomtat summary{color:var(--chu)}.tomtat .md{padding-bottom:14px}
