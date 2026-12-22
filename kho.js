@@ -1,0 +1,108 @@
+/* Nơi lưu dữ liệu: Firebase khi đã cài đặt, bộ nhớ máy khi dùng thử. Không cần sửa file này. */
+"use strict";
+const CH = window.CAU_HINH || {};
+const DUNG_THU = !(CH.firebase && CH.firebase.apiKey && CH.firebase.projectId);
+const nho = {
+  tam: {},
+  doc(k, md) { try { const v = localStorage.getItem("hthung." + k); return v ? JSON.parse(v) : md; } catch (e) { return this.tam[k] ?? md; } },
+  ghi(k, v) { this.tam[k] = v; try { localStorage.setItem("hthung." + k, JSON.stringify(v)); } catch (e) { } },
+  xoa(k) { delete this.tam[k]; try { localStorage.removeItem("hthung." + k); } catch (e) { } }
+};
+const homNay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const tienDoMoi = lop => ({ lop, bai: {}, sai: [], ngay: [], cap: 0, de: {} });
+
+/* ---------- Dùng thử ---------- */
+const KhoThu = {
+  nguoi: null,
+  async mo(cb) { this.nguoi = nho.doc("thu.nguoi", null); cb(this.nguoi); this.cb = cb; },
+  async vao(vai) {
+    this.nguoi = vai === "gv" ? { uid: "gv", email: "thay@vidu", ten: CH.tenThay || "Thầy giáo", gv: true } : { uid: "hs", email: "hocsinh@vidu", ten: "", gv: false };
+    nho.ghi("thu.nguoi", this.nguoi); this.cb(this.nguoi);
+  },
+  async ra() { nho.xoa("thu.nguoi"); this.nguoi = null; this.cb(null); },
+  async hoSo() { return nho.doc("thu.hoso", null); },
+  async dangKy(h) { if (!(await this.timLop(h.lop))) throw Error("Mã lớp không đúng. Bản dùng thử nhận mã TOAN11A1."); nho.ghi("thu.hoso", h); },
+  async doiTen(ten) { const h = nho.doc("thu.hoso", {}); h.ten = ten; nho.ghi("thu.hoso", h); },
+  async tienDo() { return nho.doc("thu.tiendo", null); },
+  async luuTienDo(t) { nho.ghi("thu.tiendo", t); },
+  dsLop() { return nho.doc("thu.lop", [{ ma: "TOAN11A1", ten: "11A1" }, { ma: "K62HUNG", ten: "Lớp K62" }]); },
+  async lop() { return this.dsLop(); },
+  async timLop(ma) { return this.dsLop().find(l => l.ma === ma) || null; },
+  async taoLop(l) { nho.ghi("thu.lop", [...this.dsLop().filter(x => x.ma !== l.ma), l]); },
+  async hocSinh(ma) {
+    const nay = Date.now(), n = 864e5;
+    const mau = ma === "TOAN11A1" ? [["Học sinh mẫu 1", 5, 30, 26, 0], ["Học sinh mẫu 2", 3, 18, 11, 1], ["Học sinh mẫu 3", 1, 6, 2, 6], ["Học sinh mẫu 4", 0, 0, 0, null]] : [];
+    const khoa = nho.doc("thu.khoa", {});
+    return mau.map((m, i) => ({ uid: "m" + i, ten: m[0], email: `mau${i + 1}@vidu`, khoa: !!khoa["m" + i], soBai: m[1], lam: m[2], dung: m[3], cuoi: m[4] === null ? 0 : nay - m[4] * n, de: i === 0 ? [{ tot: 38, lan: 1 }] : [] }));
+  },
+  async khoa(uid, v) { const k = nho.doc("thu.khoa", {}); k[uid] = v; nho.ghi("thu.khoa", k); },
+  async noiDung() { return nho.doc("thu.nd", { bai: {}, video: {}, an: [] }); },
+  async luuBai(id, goc) { const n = await this.noiDung(); if (goc === null) delete n.bai[id]; else n.bai[id] = goc; nho.ghi("thu.nd", n); },
+  async luuChung(c) { const n = await this.noiDung(); Object.assign(n, c); nho.ghi("thu.nd", n); },
+  async hoi() { await new Promise(r => setTimeout(r, 500)); return "Đây là bản dùng thử nên gia sư AI chưa được nối. Sau khi thầy cài đặt xong, gia sư sẽ **gợi ý từng bước** cho đúng câu em đang làm, có hiển thị công thức như $x^2-5x+6=(x-2)(x-3)$."; }
+};
+
+/* ---------- Firebase ---------- */
+const KhoFB = {
+  nguoi: null,
+  async mo(cb) {
+    const app = FB.initializeApp(CH.firebase);
+    this.auth = FB.getAuth(app); this.auth.languageCode = "vi";
+    let ch = {}; try { ch = { localCache: FB.persistentLocalCache({}) }; } catch (e) { }
+    this.db = FB.initializeFirestore(app, ch);
+    if (window.THU_NGHIEM) window.THU_NGHIEM(this);
+    FB.onAuthStateChanged(this.auth, u => {
+      this.nguoi = u && { uid: u.uid, email: (u.email || "").toLowerCase(), ten: u.displayName || "", gv: (u.email || "").toLowerCase() === (CH.emailGiaoVien || "").trim().toLowerCase() };
+      cb(this.nguoi);
+    });
+  },
+  d(...p) { return FB.doc(this.db, ...p); },
+  async lay(...p) { const s = await FB.getDoc(this.d(...p)); return s.exists() ? s.data() : null; },
+  async vao() { const p = new FB.GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" }); await FB.signInWithPopup(this.auth, p); },
+  async ra() { await FB.signOut(this.auth); },
+  async hoSo() { return this.lay("users", this.nguoi.uid); },
+  async dangKy(h) {
+    if (!(await this.timLop(h.lop))) throw Error("Mã lớp không đúng. Em kiểm tra lại mã thầy gửi.");
+    await FB.setDoc(this.d("users", this.nguoi.uid), { ten: h.ten, lop: h.lop, email: this.nguoi.email, khoa: false, dongY: true, tao: Date.now() });
+  },
+  async doiTen(ten) { await FB.updateDoc(this.d("users", this.nguoi.uid), { ten }); },
+  async tienDo() { return this.lay("tiendo", this.nguoi.uid); },
+  async luuTienDo(t) { await FB.setDoc(this.d("tiendo", this.nguoi.uid), t); },
+  async lop() { return (await FB.getDocs(FB.collection(this.db, "lop"))).docs.map(x => ({ ma: x.id, ...x.data() })); },
+  async timLop(ma) { return /^[A-Z0-9-]{4,20}$/.test(ma) ? this.lay("lop", ma) : null; },
+  async taoLop(l) { await FB.setDoc(this.d("lop", l.ma), { ten: l.ten }); },
+  async hocSinh(ma) {
+    const q = c => FB.getDocs(FB.query(FB.collection(this.db, c), FB.where("lop", "==", ma)));
+    const [u, t] = await Promise.all([q("users"), q("tiendo")]);
+    const td = Object.fromEntries(t.docs.map(x => [x.id, x.data()]));
+    return u.docs.map(x => {
+      const h = x.data(), b = Object.values((td[x.id] || {}).bai || {});
+      return { uid: x.id, ten: h.ten, email: h.email, khoa: h.khoa, soBai: b.filter(k => k.lam).length, lam: b.reduce((s, k) => s + (k.lam || 0), 0), dung: b.reduce((s, k) => s + (k.dung || 0), 0), cuoi: (td[x.id] || {}).cap || 0, de: Object.values((td[x.id] || {}).de || {}) };
+    });
+  },
+  async khoa(uid, v) { await FB.updateDoc(this.d("users", uid), { khoa: v }); },
+  /* Nội dung thầy thêm: chỉ tải lại khi số phiên bản đổi, để tiết kiệm lượt đọc miễn phí */
+  async noiDung() {
+    const c = await this.lay("cauhinh", "chung") || { phienBan: 0, video: {}, an: [] };
+    let k = nho.doc("nd", null);
+    if (!k || k.phienBan !== c.phienBan) {
+      const bai = {};
+      if (c.phienBan) (await FB.getDocs(FB.collection(this.db, "noidung"))).forEach(x => bai[x.id] = x.data().goc);
+      k = { phienBan: c.phienBan, bai }; nho.ghi("nd", k);
+    }
+    return { bai: k.bai, video: c.video || {}, an: c.an || [] };
+  },
+  async tangPB(c = {}) { await FB.setDoc(this.d("cauhinh", "chung"), { ...c, phienBan: Date.now() }, { merge: true }); },
+  async luuBai(id, goc) { goc === null ? await FB.deleteDoc(this.d("noidung", id)) : await FB.setDoc(this.d("noidung", id), { goc }); await this.tangPB(); },
+  /* mergeFields để xoá hẳn link video cũ thay vì trộn */
+  async luuChung(c) { await FB.setDoc(this.d("cauhinh", "chung"), { ...c, phienBan: Date.now() }, { mergeFields: [...Object.keys(c), "phienBan"] }); },
+  async hoi(d) {
+    const idToken = await this.auth.currentUser.getIdToken();
+    const r = await fetch(CH.linkGiaSu, { method: "POST", body: JSON.stringify({ idToken, ...d }) });
+    const k = await r.json(); if (k.loi) throw Error(k.loi); return k.traLoi;
+  }
+};
+const Kho = DUNG_THU ? KhoThu : KhoFB;
+const CO_GIA_SU = DUNG_THU || !!CH.linkGiaSu;
+const napFile = f => new Promise((ok, no) => { const s = document.createElement("script"); s.src = f; s.onload = ok; s.onerror = () => { s.remove(); no(Error("Failed to fetch")); }; document.head.append(s); });
+const napFirebase = () => DUNG_THU ? Promise.resolve() : napFile("firebase.js");
