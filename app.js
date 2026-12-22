@@ -262,7 +262,7 @@ function traLoi() {
   const dung = cham(q, L.tl); L.kq[L.i] = { dung, tl: L.tl };
   const k = kb(q.id.split("~")[0]); k.lam++; if (dung) k.dung++;
   S.td.sai = S.td.sai.filter(x => x !== q.id); if (!dung) S.td.sai = [q.id, ...S.td.sai].slice(0, 200);
-  luuTD(); ve();
+  luuTD(); luuOn(); ve();
   const r = $(".kq"); if (r) r.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 
@@ -344,7 +344,7 @@ const HD_HS = `**1. Học một bài mới**
 
 **4. Ôn giữa kì và cuối kì**
 - Chọn khối, bấm thẻ Học kì 1 hoặc Học kì 2.
-- Ôn từng chương trước: đọc tóm tắt, rồi luyện 10 câu.
+- Ôn từng chương trước: đọc tóm tắt, rồi luyện 22 câu đủ ba dạng. Thoát giữa chừng thì lần sau bấm Làm tiếp.
 - Sau đó làm đề thử giữa kì hoặc cuối kì, 90 phút, chấm thang điểm 10. Nộp bài xong, app chỉ ra chương em cần ôn lại.
 
 **5. Luyện HSA**
@@ -398,15 +398,38 @@ function dsHK(khoi, hk) {
   const cu = window.DE_CU || []; /* đề bản cũ chỉ hiện với em đã làm hoặc đang làm dở */
   const de = g => [...Object.keys(window.DE_HK || {}).filter(id => id.startsWith(`${g ? "gk" : "hk"}${khoi.slice(-2)}-${hk}-`) && (!cu.includes(id) || S.td.de[id] || S.thi && S.thi.de === id)).sort((a, b) => cu.includes(a) - cu.includes(b)), ...hienBai().filter(b => b.khoi === khoi && hkDe(b) === (g ? "g" : "") + hk && b.cau.length).map(b => "hkr-" + b.id)].map(dongDe).join("");
   const pv = (window.GIUA_KI || {})[khoi.slice(-2) + "-" + hk];
-  return `<h2 class="muc">Ôn từng chương</h2>` + ch.map(c => { const b = ds.filter(x => x.chuong === c), p = phanTram(b); return `<button class="bai" data-a="moChuong" data-v="${thoat(c)}"><span class="giua"><b>${thoat(c)}</b><span class="mo">Tóm tắt ${b.length} bài, luyện 10 câu mỗi lượt</span></span><span class="vong" style="--p:${p}" aria-label="Đã nắm ${p}%">${p}%</span></button>`; }).join("") +
+  return `<h2 class="muc">Ôn từng chương</h2>` + ch.map(c => { const b = ds.filter(x => x.chuong === c), p = phanTram(b); return `<button class="bai" data-a="moChuong" data-v="${thoat(c)}"><span class="giua"><b>${thoat(c)}</b><span class="mo">Tóm tắt ${b.length} bài, luyện 22 câu mỗi lượt</span></span><span class="vong" style="--p:${p}" aria-label="Đã nắm ${p}%">${p}%</span></button>`; }).join("") +
     `<h2 class="muc">Đề thử giữa kì ${hk}</h2><p class="mo">${pv ? `Phạm vi Bài ${pv[0]} đến Bài ${pv[1]}, ` : ""}90 phút, thang điểm 10. Mức độ: dành cho học sinh từ 6 đến 8 điểm.</p>${de(true)}<h2 class="muc">Đề thử cuối kì ${hk}</h2><p class="mo">Toàn bộ học kì ${hk}, 90 phút, thang điểm 10. Mức độ: dành cho học sinh từ 6 đến 8 điểm.</p>${de(false)}`;
 }
 MAN.chuong = () => {
-  const { khoi, ch } = S.man, ds = baiHoc().filter(b => b.khoi === khoi && b.chuong === ch); if (!ds.length) return MAN.hoc();
+  const { khoi, ch } = S.man, ds = baiHoc().filter(b => b.khoi === khoi && b.chuong === ch), do_ = lopDo(khoi, ch); if (!ds.length) return MAN.hoc();
   return khung(`${lui("Học kì " + hkChuong(khoi, ch))}<h1>${thoat(ch)}</h1><p class="nho">${thoat(khoi)}, tóm tắt để ôn thi</p>`,
-    `<button class="nut rong" data-a="onChuong">Luyện 10 câu của chương</button><p class="mo" style="margin:8px 0 14px">Ưu tiên câu em từng làm sai. Mỗi lượt là một bộ câu khác.</p>
+    (do_ ? `<button class="nut rong" data-a="onTiep">Làm tiếp lượt đang dở (${do_.kq.length}/${do_.ids.length} câu)</button><button class="nut phu rong" style="margin-top:10px" data-a="onChuong">Bỏ lượt đó, luyện bộ câu mới</button>` : `<button class="nut rong" data-a="onChuong">Luyện 22 câu của chương</button>`) + `<p class="mo" style="margin:8px 0 14px">12 câu nhiều lựa chọn, 4 câu đúng sai, 6 câu trả lời ngắn, có lời giải ngay sau mỗi câu. Mức độ như đề giữa kì, cuối kì (6 đến 8 điểm). Mỗi lượt là một bộ câu khác, ưu tiên câu em từng làm sai.</p>
 <div class="tomtat">${ds.map((b, i) => `<details ${i ? "" : "open"}><summary>${thoat(b.ten)}</summary>${md(b.lythuyet)}<p><button class="nut phu" data-a="bai" data-v="${thoat(b.id)}">Mở bài học đầy đủ</button></p></details>`).join("")}</div>`);
 };
+/* Ôn chương: 22 câu gồm 12 TN (3 câu cơ bản từ bài học), 4 DS, 6 TLN; mỗi dạng chỉ lấy một câu, rải đều các bài, tránh câu vừa gặp */
+const NHOM = new Map(Object.entries(window.NHOM_ON || {}).flatMap(([b, s]) => s.split("|").flatMap((g, i) => g.split(" ").map(h => [b + "~" + h, b + "/" + i]))));
+const khoaOn = (loai, khoi, ch) => loai + "." + S.nguoi.uid + "." + khoi + "." + ch;
+function chonOn(khoi, ch) {
+  const ds = baiHoc().filter(b => b.khoi === khoi && b.chuong === ch), bai = new Set(ds.map(b => b.id)), kho = [...KHO_THI.values()].filter(q => bai.has(q.id.split("~")[0]));
+  if (!kho.length) return chonCau(ds, 22);
+  const kGap = khoaOn("on", khoi, ch), gap = nho.doc(kGap, []), sai = new Set(S.td.sai), nhom = new Set(), dem = {}, lay = [];
+  const chon = (tu, n) => {
+    const ung = tu.map(q => ({ q, b: q.id.split("~")[0], g: NHOM.get(q.id) || q.id, d: (sai.has(q.id) ? -1 : gap.indexOf(q.id) + 1) , r: Math.random() })), dl = {};
+    while (n-- > 0) {
+      const con = ung.filter(u => !lay.includes(u.q)); if (!con.length) break;
+      const u = con.sort((x, y) => nhom.has(x.g) - nhom.has(y.g) || (y.d < 0) - (x.d < 0) || (dl[x.b] || 0) - (dl[y.b] || 0) || x.d - y.d || (dem[x.b] || 0) - (dem[y.b] || 0) || x.r - y.r)[0];
+      nhom.add(u.g); dl[u.b] = (dl[u.b] || 0) + 1; dem[u.b] = (dem[u.b] || 0) + 1; lay.push(u.q);
+    }
+  };
+  chon(ds.flatMap(b => b.cau.filter(q => q.loai === "TN")), 3);
+  for (const [l, n] of [["TN", 9], ["DS", 4], ["TLN", 6]]) chon(kho.filter(q => q.loai === l), n);
+  const moi = lay.map(q => q.id); nho.ghi(kGap, [...gap.filter(i => !moi.includes(i)), ...moi].slice(-150));
+  return lay;
+}
+/* Lượt ôn chương đang làm dở được giữ lại trên máy */
+function luuOn() { const L = S.lt; if (!L || !L.ve || L.ve.ten !== "chuong") return; const k = khoaOn("dang", L.ve.khoi, L.ve.ch); L.kq.length < L.ds.length ? nho.ghi(k, { ids: L.ds.map(q => q.id), kq: L.kq }) : nho.xoa(k); }
+function lopDo(khoi, ch) { const d = nho.doc(khoaOn("dang", khoi, ch), null); return d && d.kq.length < d.ids.length && d.ids.every(timCau) ? d : null; }
 function chonCau(ds, n) {
   const sai = new Set(S.td.sai), kho = ds.flatMap(b => b.cau).map(q => [sai.has(q.id) ? Math.random() - 1 : Math.random(), q]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   const lay = [["TN", 6], ["DS", 2], ["TLN", 2]].flatMap(([l, k]) => kho.filter(q => q.loai === l).slice(0, k));
@@ -523,7 +546,8 @@ const LAM_THI = {
   tabhsa(v) { S.hsa = v; ve(); },
   tabhk(v) { S.hk = v; ve(); },
   moChuong(v) { const khoi = S.man.ten === "kqthi" ? metaDe(S.man.id).khoi : S.khoi; S.khoi = khoi; S.hk = hkChuong(khoi, v); di("chuong", { khoi, ch: v }); },
-  onChuong() { const { khoi, ch } = S.man; batDau(null, ch, chonCau(baiHoc().filter(b => b.khoi === khoi && b.chuong === ch), 10), true); S.lt.ve = { ten: "chuong", khoi, ch }; },
+  onChuong() { const { khoi, ch } = S.man; nho.xoa(khoaOn("dang", khoi, ch)); batDau(null, ch, chonOn(khoi, ch), true); S.lt.ve = { ten: "chuong", khoi, ch }; },
+  onTiep() { const { khoi, ch } = S.man, d = lopDo(khoi, ch); if (!d) return ve(); batDau(null, ch, d.ids.map(timCau), true); Object.assign(S.lt, { ve: { ten: "chuong", khoi, ch }, kq: d.kq, i: d.kq.length, tl: tlRong(S.lt.ds[d.kq.length]) }); ve(); },
   moDe(v) { const m = metaDe(v); S.khoi = m.khoi; m.hsa ? S.hsa = "de" : S.hk = m.hk; di("de", { id: v }); },
   thiMoi: () => canDe(S.man.id, () => { S.thi = { de: S.man.id, i: 0, tl: [], co: [], het: Date.now() + metaDe(S.man.id).phut * 60000 }; luuThi(); di("thi", {}, true); }),
   thiTiep: () => canDe(S.thi.de, () => conLai() ? di("thi", {}, true) : nopBai()),
