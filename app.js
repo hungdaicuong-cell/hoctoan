@@ -35,7 +35,9 @@ const hienBai = () => S.nguoi && S.nguoi.gv ? S.bai : S.bai.filter(b => !b.an);
 /* Bài có chương "Đề ôn giữa kì 1", "Đề ôn cuối kì 1"... là đề do thầy thêm, làm trong phòng thi có bấm giờ. Trả về "g1", "g2", "1", "2" hoặc rỗng */
 const hkDe = b => { const m = String(b.chuong).normalize("NFC").toLowerCase().match(/^\s*đề.*(giữa|cuối|học)\s*(?:học\s*)?k[ìỳ]\s*([12])\s*$/); return m ? (m[1] === "giữa" || /giữa/.test(m[0]) ? "g" : "") + m[2] : ""; };
 const baiHoc = () => hienBai().filter(b => !hkDe(b));
-const timCau = id => { const b = layBai(id.split("~")[0]); return b && b.cau.find(c => c.id === id); };
+/* Câu dành riêng cho đề thi (cauthi.js) không nằm trong phần luyện của bài học */
+const KHO_THI = new Map(docBai(window.CAU_THI || "").bai.flatMap(b => b.cau.map(c => [c.id, c])));
+const timCau = id => { const b = layBai(id.split("~")[0]); return b && (b.cau.find(c => c.id === id) || KHO_THI.get(id)); };
 
 /* ---------- Tiến độ ---------- */
 const kb = id => S.td.bai[id] || (S.td.bai[id] = { lam: 0, dung: 0, tot: 0, lan: 0 });
@@ -377,10 +379,11 @@ const hkChuong = (khoi, c) => { const n = LA_MA.indexOf((String(c).match(/^Chư�
 const phanTram = ds => { const d = ds.filter(b => b.cau.length); return d.length ? Math.round(d.reduce((s, b) => s + Math.min(1, ((S.td.bai[b.id] || {}).tot || 0) / b.cau.length), 0) / d.length * 100) : 0; };
 function dsHK(khoi, hk) {
   const ds = baiHoc().filter(b => b.khoi === khoi && hkChuong(khoi, b.chuong) === hk), ch = [...new Set(ds.map(b => b.chuong))];
-  const de = g => [...Object.keys(window.DE_HK || {}).filter(id => id.startsWith(`${g ? "gk" : "hk"}${khoi.slice(-2)}-${hk}-`)), ...hienBai().filter(b => b.khoi === khoi && hkDe(b) === (g ? "g" : "") + hk && b.cau.length).map(b => "hkr-" + b.id)].map(dongDe).join("");
+  const cu = window.DE_CU || []; /* đề bản cũ chỉ hiện với em đã làm hoặc đang làm dở */
+  const de = g => [...Object.keys(window.DE_HK || {}).filter(id => id.startsWith(`${g ? "gk" : "hk"}${khoi.slice(-2)}-${hk}-`) && (!cu.includes(id) || S.td.de[id] || S.thi && S.thi.de === id)).sort((a, b) => cu.includes(a) - cu.includes(b)), ...hienBai().filter(b => b.khoi === khoi && hkDe(b) === (g ? "g" : "") + hk && b.cau.length).map(b => "hkr-" + b.id)].map(dongDe).join("");
   const pv = (window.GIUA_KI || {})[khoi.slice(-2) + "-" + hk];
   return `<h2 class="muc">Ôn từng chương</h2>` + ch.map(c => { const b = ds.filter(x => x.chuong === c), p = phanTram(b); return `<button class="bai" data-a="moChuong" data-v="${thoat(c)}"><span class="giua"><b>${thoat(c)}</b><span class="mo">Tóm tắt ${b.length} bài, luyện 10 câu mỗi lượt</span></span><span class="vong" style="--p:${p}" aria-label="Đã nắm ${p}%">${p}%</span></button>`; }).join("") +
-    `<h2 class="muc">Đề thử giữa kì ${hk}</h2><p class="mo">${pv ? `Phạm vi Bài ${pv[0]} đến Bài ${pv[1]}, ` : ""}90 phút, thang điểm 10.</p>${de(true)}<h2 class="muc">Đề thử cuối kì ${hk}</h2><p class="mo">Toàn bộ học kì ${hk}, 90 phút, thang điểm 10.</p>${de(false)}`;
+    `<h2 class="muc">Đề thử giữa kì ${hk}</h2><p class="mo">${pv ? `Phạm vi Bài ${pv[0]} đến Bài ${pv[1]}, ` : ""}90 phút, thang điểm 10.${hk === "1" ? " Mức độ: dành cho học sinh từ 6 đến 8 điểm." : ""}</p>${de(true)}<h2 class="muc">Đề thử cuối kì ${hk}</h2><p class="mo">Toàn bộ học kì ${hk}, 90 phút, thang điểm 10.${hk === "1" ? " Mức độ: dành cho học sinh từ 6 đến 8 điểm." : ""}</p>${de(false)}`;
 }
 MAN.chuong = () => {
   const { khoi, ch } = S.man, ds = baiHoc().filter(b => b.khoi === khoi && b.chuong === ch); if (!ds.length) return MAN.hoc();
@@ -408,7 +411,7 @@ const kyThi = v => ({ hk: v.slice(-1), ky: (v[0] === "g" ? "giữa kì " : "cu�
 function metaDe(id) {
   if (id.startsWith("hsa")) return { id, hsa: true, ten: "Đề luyện số " + id.slice(3), khoi: "Ôn thi HSA", phut: 75, n: 50 };
   if (id.startsWith("hkr-")) { const b = layBai(id.slice(4)); return b && hkDe(b) ? { id, ten: b.ten, khoi: b.khoi, ...kyThi(hkDe(b)), phut: 90, n: b.cau.length, bai: b } : null; }
-  const m = id.match(/^([hg])k(1[0-2])-([12])-(\d+)$/); return m && (window.DE_HK || {})[id] ? { id, ten: "Đề số " + m[4], khoi: "Toán " + m[2], ...kyThi((m[1] === "g" ? "g" : "") + m[3]), phut: 90, n: DE_HK[id].length, hinh: (window.DE_HINH || []).includes(id) } : null;
+  const m = id.match(/^([hg])k(1[0-2])-([12])-(\d+)$/); return m && (window.DE_HK || {})[id] ? { id, ten: "Đề số " + (m[4] > 10 ? m[4] - 10 : m[4]) + ((window.DE_CU || []).includes(id) ? " (bản cũ, mức cơ bản)" : ""), khoi: "Toán " + m[2], ...kyThi((m[1] === "g" ? "g" : "") + m[3]), phut: 90, n: DE_HK[id].length, hinh: (window.DE_HINH || []).includes(id) } : null;
 }
 function layDe(id) {
   const m = id && metaDe(id); if (!m) return null;
