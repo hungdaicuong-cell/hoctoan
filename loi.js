@@ -13,6 +13,7 @@ function md(s) {
     return "\u0001" + (kho.length - 1) + "\u0002";
   };
   s = String(s ?? "").replace(/[\u0001\u0002]/g, "")
+    .replace(/^\s*\[\[(.+)\]\]\s*$/gm, (m, a) => { kho.push(veHinh(a)); return "\u0001" + (kho.length - 1) + "\u0002"; })
     .replace(/\\\[([\s\S]+?)\\\]/g, (m, a) => "$$" + a + "$$").replace(/\\\(([\s\S]+?)\\\)/g, (m, a) => "$" + a + "$")
     .replace(/\$\$([\s\S]+?)\$\$/g, (m, a) => ct(a, true))
     .replace(/\$([^$\n]+?)\$/g, (m, a) => ct(a, false));
@@ -61,6 +62,7 @@ function docBai(txt) {
     if (c.loai === "DS") { q.da = chuoiDS(c.da); if (q.da.length !== 4) bao("@dapan phải gồm 4 chữ Đ hoặc S, ví dụ ĐSĐS."); }
     if (c.loai === "TLN" && !c.da.split("|").every(t => so(t) !== null)) bao("@dapan phải là số, ví dụ 3,5 hoặc 0,25|1/4.");
     q.id = b.id + "~" + bam(q.de + q.y.join("|"));
+    if (c.hinh) q.de += "\n\n[[" + c.hinh + "]]"; /* hình không tính vào mã câu, nên thêm hình không làm mất kết quả cũ */
     b.cau.push(q);
   };
   const xongBai = () => {
@@ -95,6 +97,7 @@ function docBai(txt) {
       if (!["TN", "DS", "TLN"].includes(t)) { loi.push(`Dòng ${n}: viết @cau TN, @cau DS hoặc @cau TLN.`); o = null; return; }
       cau = { loai: t, dong: n, than: [], giai: [], da: "" }; o = cau.than;
     }
+    else if (k === "hinh") { if (cau) cau.hinh = v; else loi.push(`Dòng ${n}: @hinh phải nằm ngay sau @cau.`); }
     else if (k === "dapan") { if (cau) { cau.da = v; o = null; } else loi.push(`Dòng ${n}: @dapan phải nằm trong một câu hỏi.`); }
     else if (k === "giai") { if (cau) o = cau.giai; else if (vd) o = vd.giai; else loi.push(`Dòng ${n}: @giai phải nằm sau @vidu hoặc @cau.`); if (o && v) o.push(v); }
     else if (k === "video") { if (maYT(v)) b.video.push(v); else loi.push(`Dòng ${n}: link YouTube chưa đúng.`); }

@@ -232,7 +232,11 @@ Quy tắc:
 - @cau DS: đúng 4 ý a) b) c) d); @dapan là 4 chữ, ví dụ ĐSĐĐ.
 - @cau TLN: @dapan là số, dấu phẩy thập phân; nhiều cách viết thì ngăn bằng dấu |, ví dụ 0,5|1/2.
 - Sau @dapan luôn có @giai với lời giải ngắn gọn. Tự giải lại từng câu để kiểm tra đáp án; câu nào đáp án trong tài liệu có vẻ sai thì báo riêng cho tôi bên ngoài khung mã.
-- Không dùng hình vẽ. Câu nào bắt buộc có hình thì bỏ qua và liệt kê cho tôi.
+- App tự vẽ được đồ thị hàm số, bảng biến thiên và hình học đơn giản từ một dòng lệnh đặt riêng một dòng trong đề, lý thuyết hoặc lời giải (với câu TN, DS thì đặt trước phương án A hoặc ý a). Hình nào không vẽ được bằng các lệnh dưới đây thì bỏ qua câu đó và liệt kê cho tôi.
+  + Đồ thị: [[dothi | x=-3..5 | y=-2..6 | f=(2x-1)/(x-1) | dung=1 | ngang=2 | diem=(0,1)]]. Biểu thức viết thường: x^3-3x+1, sqrt(x), sin(x), 2^x, ln(x); số thập phân dùng dấu chấm. Có thể bỏ dung, ngang, diem; thêm xien=x+1 cho tiệm cận xiên, g=2 cho đường thứ hai; f=x^3-3x @ 0..2 để chỉ vẽ trên đoạn. Các điểm trong diem phải nằm đúng trên đồ thị.
+  + Bảng biến thiên: [[bbt | x=-∞, -1, 1, +∞ | y'=+, 0, -, 0, + | y=-∞, 3, -1, +∞]]. Chỗ hàm số không xác định thì y' ghi || và y ghi -∞||+∞.
+  + Hình không gian: [[hinh | khoi=chop | O=tb AC | M=SA:0.5 | net=NP | dut=AC BD MN | vuong=SAB SAD | nhan=BC:4 | goc=SBA:60°]]. khoi là một trong: chop (S.ABCD, SA vuông góc đáy), chopb (S.ABCD bất kì), chopdeu (S.ABCD đều), chop3 (S.ABC, SA vuông góc đáy), chop3b (S.ABC bất kì), tudien (ABCD), hop (ABCD.A'B'C'D'), langtru (ABC.A'B'C'). Trong các khối này đỉnh A bị khuất (riêng chop3, langtru chỉ cạnh AC khuất; tudien chỉ BD khuất), đoạn nào khuất thì cho vào dut, thấy được thì cho vào net. M=SA:0.5 nghĩa là SM = 0,5 SA; O=tb AC là trung điểm.
+  + Hình phẳng: tự cho tọa độ các đỉnh, ví dụ [[hinh | A=0,0 | B=4,0 | C=1,3 | net=AB BC CA | nhan=AB:4 | goc=BAC:60° | vec=AB]].
 
 Mẫu:
 ${MAU}`;
@@ -362,7 +366,7 @@ const HD_GV = `**1. Tạo lớp**
 **6. Lưu ý**
 - Đọc lại đáp án trước khi giao bài.
 - Kết quả trong app để theo dõi việc tự học, không nên lấy làm điểm chính thức.
-- Học sinh không làm được bài cần hình vẽ trong app; dùng video hoặc phiếu giấy.`;
+- App vẽ được đồ thị, bảng biến thiên và hình học đơn giản. Xem kỹ hình ở bước Kiểm tra và xem trước rồi mới lưu.`;
 MAN.hd = () => khung(`${lui("Tài khoản")}<h1>Hướng dẫn sử dụng</h1>`, md(S.nguoi.gv ? HD_GV : HD_HS));
 
 /* ---------- Ôn học kì ---------- */
@@ -403,7 +407,7 @@ const kyThi = v => ({ hk: v.slice(-1), ky: (v[0] === "g" ? "giữa kì " : "cu�
 function metaDe(id) {
   if (id.startsWith("hsa")) return { id, hsa: true, ten: "Đề luyện số " + id.slice(3), khoi: "Ôn thi HSA", phut: 75, n: 50 };
   if (id.startsWith("hkr-")) { const b = layBai(id.slice(4)); return b && hkDe(b) ? { id, ten: b.ten, khoi: b.khoi, ...kyThi(hkDe(b)), phut: 90, n: b.cau.length, bai: b } : null; }
-  const m = id.match(/^([hg])k(1[0-2])-([12])-(\d+)$/); return m && (window.DE_HK || {})[id] ? { id, ten: "Đề số " + m[4], khoi: "Toán " + m[2], ...kyThi((m[1] === "g" ? "g" : "") + m[3]), phut: 90, n: DE_HK[id].length } : null;
+  const m = id.match(/^([hg])k(1[0-2])-([12])-(\d+)$/); return m && (window.DE_HK || {})[id] ? { id, ten: "Đề số " + m[4], khoi: "Toán " + m[2], ...kyThi((m[1] === "g" ? "g" : "") + m[3]), phut: 90, n: DE_HK[id].length, hinh: (window.DE_HINH || []).includes(id) } : null;
 }
 function layDe(id) {
   const m = id && metaDe(id); if (!m) return null;
@@ -418,7 +422,7 @@ const conLai = () => Math.max(0, Math.round((S.thi.het - Date.now()) / 1000));
 const viTri = m => m.hsa ? "Danh sách đề" : "Học kì " + m.hk;
 const dongDe = id => {
   const m = metaDe(id), k = S.td.de[id], dang = S.thi && S.thi.de === id;
-  return `<button class="bai" data-a="moDe" data-v="${thoat(id)}"><span class="giua"><b>${thoat(m.ten)}</b><span class="mo">${dang ? "Đang làm dở" : k ? `Đã làm ${k.lan} lần` : "Chưa làm"}${m.bai ? ", đề của thầy" : ""}</span></span>${k ? `<b class="dung">${m.hsa ? k.tot + "/50" : vn(k.tot) + " điểm"}</b>` : "›"}</button>`;
+  return `<button class="bai" data-a="moDe" data-v="${thoat(id)}"><span class="giua"><b>${thoat(m.ten)}</b><span class="mo">${dang ? "Đang làm dở" : k ? `Đã làm ${k.lan} lần` : "Chưa làm"}${m.bai ? ", đề của thầy" : m.hinh ? ", nhiều câu có đồ thị và bảng biến thiên" : ""}</span></span>${k ? `<b class="dung">${m.hsa ? k.tot + "/50" : vn(k.tot) + " điểm"}</b>` : "›"}</button>`;
 };
 const dsDe = () => `<p class="mo">Phần Toán học và xử lí số liệu, 75 phút, 50 câu.</p>` + [...Array(SO_DE)].map((_, i) => dongDe("hsa" + String(i + 1).padStart(2, "0"))).join("");
 function luuThi() { S.thi ? nho.ghi("thi." + S.nguoi.uid, S.thi) : nho.xoa("thi." + S.nguoi.uid); }
@@ -554,7 +558,7 @@ const LAM = {
   suand: v => di("suand", { id: v }),
   chepNhac: () => chep(NHAC(), "Đã chép lời nhắc. Dán vào Claude cùng file Word."),
   xemtruoc() {
-    const r = docBai($("#soan").value); S.nhap.soan = $("#soan").value;
+    const r = docBai($("#soan").value); $("#soan").value.split("\n").forEach((l, i) => { const m = l.match(/^\s*\[\[(.+)\]\]\s*$/), h = m && veHinh(m[1]); if (h && h.includes("hinh sai")) r.loi.push(`Dòng ${i + 1}: ${h.replace(/<[^>]+>/g, "")}`); }); S.nhap.soan = $("#soan").value;
     $("#ks").innerHTML = r.loi.length ? `<div class="kq s"><strong>Cần sửa ${r.loi.length} chỗ</strong><ul>${r.loi.map(l => `<li>${thoat(l)}</li>`).join("")}</ul></div>` : `<div class="kq"><strong>Đúng định dạng</strong>${r.bai.length} bài, ${r.bai.reduce((s, b) => s + b.cau.length, 0)} câu hỏi.</div>`;
     $("#xt").innerHTML = r.bai.map(b => `<h2>${thoat(b.ten)}</h2><div style="margin-top:10px">${md(b.lythuyet)}</div>${b.vidu.map(v => `<div class="the oly vd"><h3>Ví dụ</h3>${md(v.de)}<p><b>Giải</b></p>${md(v.giai)}</div>`).join("")}${b.cau.map((q, i) => `<div class="the"><b>Câu ${i + 1}</b>${md(q.de + "\n" + q.y.map((t, j) => (q.loai === "TN" ? "ABCD"[j] + ". " : "abcd"[j] + ") ") + t).join("\n"))}<p class="dung"><b>Đáp án: ${thoat(q.da)}</b></p>${md(q.giai)}</div>`).join("")}`).join("");
     return r;
