@@ -105,7 +105,7 @@ function veBBT(ts) {
     else { if (i && i < n - 1) b += chu(X(i), 55, d[2 * i - 1]); b += chu(X(i), muc(i), y[i]); }
   }
   for (let i = 0; i < n - 1; i++) {
-    const a = X(i) + (dut(i) ? 44 : 20), c = X(i + 1) - (dut(i + 1) ? 44 : 20), p = (dut(i) ? dauK(i) : muc(i)) - 5, q = (dut(i + 1) ? cuoi(i) : muc(i + 1)) - 5, k = Math.atan2(q - p, c - a);
+    const xa = k => dut(k) ? 44 : Math.max(20, 4.2 * y[k].length + 5), a = X(i) + xa(i), c = X(i + 1) - xa(i + 1), p = (dut(i) ? dauK(i) : muc(i)) - 5, q = (dut(i + 1) ? cuoi(i) : muc(i + 1)) - 5, k = Math.atan2(q - p, c - a);
     const m = [c - 9 * Math.cos(k - .4), q - 9 * Math.sin(k - .4), c - 9 * Math.cos(k + .4), q - 9 * Math.sin(k + .4)].map(v => v.toFixed(1));
     b += `<path d="M${a} ${p}L${c} ${q}" class="tenn"/><path d="M${c} ${q}L${m[0]} ${m[1]}L${m[2]} ${m[3]}z" class="mui"/>`;
   }
@@ -137,13 +137,14 @@ function veHinhHoc(ts) {
   const cap = t => t.split(/\s+/).filter(Boolean).map(tachDiem), f = v => v.toFixed(1), g0 = Object.values(P), tam = [0, 1].map(i => g0.reduce((s, p) => s + p[i], 0) / g0.length), chu = (x, y, t, l = "") => `<text x="${f(x)}" y="${f(y + 6)}" text-anchor="middle" class="nen ${l}">${thoat(t)}</text>`, huong = (a, b) => { const x = b[0] - a[0], y = b[1] - a[1], d = Math.hypot(x, y) || 1; return [x / d, y / d]; };
   let o = "", n = "";
   for (const b of lay("to")) for (const c of cap(b)) o += `<path d="M${c.map(k => ld(P, k).map(f).join(" ")).join("L")}z" class="vung"/>`;
-  for (const b of lay("tron")) { const [k, q] = tachDiem(b); const a = ld(P, k), c = ld(P, q); o += `<circle cx="${f(a[0])}" cy="${f(a[1])}" r="${f(Math.hypot(a[0] - c[0], a[1] - c[1]))}" class="kin"/>`; }
+  for (const b of lay("tron")) { const [k, q] = tachDiem(b); const a = ld(P, k), c = ld(P, q); const bk = Math.hypot(a[0] - c[0], a[1] - c[1]); g0.push([a[0] - bk, a[1] - bk], [a[0] + bk, a[1] + bk]); o += `<circle cx="${f(a[0])}" cy="${f(a[1])}" r="${f(bk)}" class="kin"/>`; }
   for (const [a, b] of cap(dut)) o += `<path d="M${ld(P, a).map(f).join(" ")}L${ld(P, b).map(f).join(" ")}" class="khuat"/>`;
   for (const [a, b] of cap(net)) o += `<path d="M${ld(P, a).map(f).join(" ")}L${ld(P, b).map(f).join(" ")}" class="net"/>`;
   for (const b of lay("vec")) for (const [p, q] of cap(b)) o += muiTen(ld(P, p), ld(P, q));
   for (const b of lay("vuong")) for (const [a, k, c] of cap(b)) { const p = ld(P, k), u = huong(p, ld(P, a)), v = huong(p, ld(P, c)), d = 11; o += `<path d="M${f(p[0] + u[0] * d)} ${f(p[1] + u[1] * d)}L${f(p[0] + (u[0] + v[0]) * d)} ${f(p[1] + (u[1] + v[1]) * d)}L${f(p[0] + v[0] * d)} ${f(p[1] + v[1] * d)}" class="net"/>`; }
   for (const b of lay("goc")) for (const m of b.split(/\s+/)) { const [t, l] = m.split(":"), [a, k, c] = tachDiem(t), p = ld(P, k), u = huong(p, ld(P, a)), v = huong(p, ld(P, c)), d = 26, w = [u[0] + v[0], u[1] + v[1]], e = Math.hypot(...w) || 1; o += `<path d="M${f(p[0] + u[0] * d)} ${f(p[1] + u[1] * d)}A${d} ${d} 0 0 ${u[0] * v[1] - u[1] * v[0] > 0 ? 1 : 0} ${f(p[0] + v[0] * d)} ${f(p[1] + v[1] * d)}" class="cung"/>`; if (l) n += chu(p[0] + w[0] / e * 44, p[1] + w[1] / e * 42, l); }
   for (const b of lay("nhan")) for (const m of b.split(/\s+/)) { const [t, l] = m.split(":"), [a, c] = tachDiem(t).map(k => ld(P, k)), q = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], u = huong(a, c); let v = [-u[1], u[0]]; if (v[0] * (q[0] - tam[0]) + v[1] * (q[1] - tam[1]) < 0) v = [-v[0], -v[1]]; n += chu(q[0] + v[0] * (13 + 5 * l.length * Math.abs(v[0])), q[1] + v[1] * 14, l.replace(/_/g, " ")); }
+  for (const b of lay("ghi")) for (const m of b.split(/\s+/)) { const i = m.indexOf(":"), p = ld(P, m.slice(0, i)); n += chu(p[0], p[1], m.slice(i + 1).replace(/_/g, " ")); }
   const giau = lay("an").join(" ").split(/\s+/), thang = g0.every(p => Math.abs(p[1] - g0[0][1]) < 1);
   for (const [k, p] of Object.entries(P)) { if (giau.includes(k)) continue; let v = huong(tam, p); if (thang) v = [0, 1]; else if (Math.hypot(p[0] - tam[0], p[1] - tam[1]) < 24 || k === "O" && khoi !== "oxyz") v = [.25, 1]; if (khoi === "oxyz" && k === "O") v = [.9, .75]; if (khoi === "oxyz" && k === "O'") v = [-1, -.3]; if (khoi && k === "A" && !/3|tudien|langtru/.test(khoi)) v = [-.9, -.25]; if (khoi === "hop" && k === "C'" || khoi === "oxyz" && k === "B'") v = [-.35, -.9]; if (khoi === "langtru" && k === "B'") v = [1, .8]; if (khoi === "hop" && k === "A'") v = [-1, -.3]; n += chu(p[0] + v[0] * 14, p[1] + v[1] * 14, k.replace("'", "′"), "ng"); if (them.includes(k) || !khoi) o += `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="2.6" class="cham"/>`; }
   if (khoi === "oxyz") { for (const [k, l] of [["A", "x"], ["C", "y"], ["O'", "z"]]) { const p = P[k], u = huong(P.O, p), q = [p[0] + u[0] * 40, p[1] + u[1] * 34]; o += muiTen(p, q, "net").replace("muivt", "mui"); n += chu(q[0] + (l === "z" ? 14 : 0), q[1] + (l === "z" ? 4 : 13), l, "ng"); } g0.push([-8, 250], [310, 160], [95, -4]); }
@@ -152,8 +153,8 @@ function veHinhHoc(ts) {
 }
 const ld = (P, k) => { if (!P[k]) throw Error("chưa có điểm " + k); return P[k]; };
 function veCot(ts) {
-  const lay = k => (ts.find(t => t[0] === k) || [0, ""])[1], n = lay("n").split(/,\s+/), g = lay("gt").split(/,\s*/).map(Number), o = Math.max(52, 260 / n.length), W = o * n.length, M = Math.max(...g), H = 150; if (n.length !== g.length || g.some(isNaN)) throw Error("số nhóm và số giá trị phải bằng nhau");
-  return `<svg viewBox="-30 -26 ${W + 50} ${H + 56}" class="dothi" role="img" aria-label="Biểu đồ tần số">${g.map((v, i) => `<rect x="${i * o}" y="${H - v / M * H}" width="${o}" height="${v / M * H}" class="cotb"/><text x="${i * o + o / 2}" y="${H - v / M * H - 6}" text-anchor="middle">${v}</text><text x="${i * o + o / 2}" y="${H + 18}" text-anchor="middle" style="font-size:13px">${thoat(n[i])}</text>`).join("")}<path d="M0 -14V${H}H${W + 12}" class="truc"/></svg>`;
+  const lay = k => (ts.find(t => t[0] === k) || [0, ""])[1], n = lay("n").split(/,\s+/), g = lay("gt").split(/,\s*/).map(Number), o = Math.max(n.length > 7 ? 34 : 52, 260 / n.length), W = o * n.length, M = Math.max(...g), H = 150; if (n.length !== g.length || g.some(isNaN)) throw Error("số nhóm và số giá trị phải bằng nhau");
+  return `<svg viewBox="-30 -26 ${W + 50} ${H + 56}" class="dothi" role="img" aria-label="Biểu đồ tần số">${g.map((v, i) => `<rect x="${i * o}" y="${H - v / M * H}" width="${o}" height="${v / M * H}" class="cotb"/><text x="${i * o + o / 2}" y="${H - v / M * H - 6}" text-anchor="middle">${soDep(v)}</text><text x="${i * o + o / 2}" y="${H + 18}" text-anchor="middle" style="font-size:13px">${thoat(n[i])}</text>`).join("")}<path d="M0 -14V${H}H${W + 12}" class="truc"/></svg>`;
 }
 /* Trả về SVG, hoặc báo lỗi rõ ràng để người soạn sửa */
 function veHinh(dong) {
