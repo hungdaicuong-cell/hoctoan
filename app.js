@@ -229,6 +229,7 @@ Quy tắc:
 - Các mục: @lythuyet, @vidu, @giai, @video (link YouTube, nếu có), @cau TN, @cau DS, @cau TLN, @dapan.
 - Công thức viết LaTeX giữa hai dấu $, công thức riêng dòng giữa hai cặp $$. Dấu phẩy thập phân viết 0{,}5.
 - @cau TN: đúng 4 phương án A. B. C. D., mỗi phương án một dòng; @dapan là một chữ cái.
+- Bài học: viết khoảng 4 @vidu, mỗi ví dụ một dạng đặc trưng của phần lý thuyết; dòng đầu mỗi ví dụ là tên dạng in đậm, kèm @giai từng bước. Đề ôn tập thì không cần ví dụ.
 - @cau DS: đúng 4 ý a) b) c) d); @dapan là 4 chữ, ví dụ ĐSĐĐ.
 - @cau TLN: @dapan là số, dấu phẩy thập phân; nhiều cách viết thì ngăn bằng dấu |, ví dụ 0,5|1/2.
 - Sau @dapan luôn có @giai với lời giải ngắn gọn. Tự giải lại từng câu để kiểm tra đáp án; câu nào đáp án trong tài liệu có vẻ sai thì báo riêng cho tôi bên ngoài khung mã.
