@@ -57,7 +57,7 @@ details summary{cursor:pointer;color:var(--xanh);font-weight:600;padding:10px 0;
 .ds .cap{display:flex;gap:6px;flex:none}.ds .cap button{width:46px;border:1.5px solid var(--ke);border-radius:10px;font-weight:600;background:var(--mat)}
 .ds .cap button[aria-pressed=true]{background:var(--xanh);color:var(--nen);border-color:var(--xanh)}
 .ds .cap button.s[aria-pressed=true]{background:var(--do);border-color:var(--do)}.ds .cap button.d{box-shadow:0 0 0 3px var(--nhat),0 0 0 4.5px var(--xanh)}
-input[type=text],input[type=url],textarea,select{width:100%;border:1.5px solid var(--ke);background:var(--mat);border-radius:12px;padding:10px 14px;min-height:48px;font-size:16px}
+input[type=text],input[type=url],input[type=date],textarea,select{width:100%;border:1.5px solid var(--ke);background:var(--mat);border-radius:12px;padding:10px 14px;min-height:48px;font-size:16px}
 textarea{min-height:110px;line-height:1.5;resize:vertical}.dai{min-height:46vh;font-family:ui-monospace,Consolas,monospace;font-size:14px}
 label.o{display:block;font-weight:600;margin:0 0 14px}label.o>span{display:block;margin-bottom:6px}label.o small{font-weight:400;color:var(--mo);display:block;margin-top:4px}
 label.dk{display:flex;gap:12px;align-items:flex-start;margin:0 0 16px;font-size:15px}label.dk input{width:24px;height:24px;flex:none;accent-color:var(--xanh);margin:0}
@@ -149,3 +149,9 @@ label.dk{display:flex;gap:12px;align-items:flex-start;margin:0 0 16px;font-size:
 .the.tl{margin-top:14px;border-left:4px solid var(--xanh)}
 .hoi{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;color:var(--mo)}.hoi button{flex:none;font-weight:600;color:var(--xanh)}
 .hoic{padding:16px 0 20px;border-bottom:1px solid var(--ke)}.hoic details{margin:8px 0}.hoic summary{color:var(--xanh);font-weight:600;min-height:44px;display:flex;align-items:center;cursor:pointer}.pa{display:flex;gap:8px}
+.hn h3{margin:14px 0 4px}.hn h3+ol{margin-top:0}
+.giao button{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:8px 0}.giao small{display:block;color:var(--mo);font-size:14px}
+.giao i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--vang);color:#17251e;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:15px}
+.giao .xong i{background:var(--xanh);color:var(--mat)}.giao .xong b{color:var(--mo);font-weight:600}
+fieldset.o{border:0;padding:0;margin:0 0 16px}fieldset.o legend{font-weight:600;padding:0;margin-bottom:4px}
+.gsnut{margin:0 0 10px}.gsnut .nut{padding:8px 12px;font-size:15px}

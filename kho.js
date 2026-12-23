@@ -41,13 +41,18 @@ const KhoThu = {
     const nay = Date.now(), n = 864e5;
     const mau = ma === "TOAN11A1" ? [["Học sinh mẫu 1", 5, 30, 26, 0], ["Học sinh mẫu 2", 3, 18, 11, 1], ["Học sinh mẫu 3", 1, 6, 2, 6], ["Học sinh mẫu 4", 0, 0, 0, null]] : [];
     const khoa = nho.doc("thu.khoa", {});
-    return mau.map((m, i) => ({ uid: "m" + i, ten: m[0], email: `mau${i + 1}@vidu`, khoa: !!khoa["m" + i], han: nho.doc("thu.han", { m0: themNam(0), m1: nay - 3 * n })["m" + i] || 0, bai: i < 3 ? { "t11-ptlg": { lam: 9, dung: 3 + i }, "t11-csc": { lam: 8, dung: i ? 3 : 7 } } : {}, soBai: m[1], lam: m[2], dung: m[3], cuoi: m[4] === null ? 0 : nay - m[4] * n, de: i === 0 ? [{ id: "hsa01", tot: 38, lan: 1 }, { id: "hk11-1-1", tot: 8.25, lan: 2 }] : i === 1 ? [{ id: "hk11-1-1", tot: 6.5, lan: 1 }] : [] }));
+    return mau.map((m, i) => ({ uid: "m" + i, ten: m[0], email: `mau${i + 1}@vidu`, khoa: !!khoa["m" + i], han: nho.doc("thu.han", { m0: themNam(0), m1: nay - 3 * n })["m" + i] || 0, bai: i < 3 ? { gb: { lam: 0, dung: 0, tot: 0, lan: 0, gb: i < 2 ? { g1: { l: nay - n, d: 13 - 5 * i, m: 15, n: 1 } } : {} }, "t11-ptlg": { lam: 9, dung: 3 + i }, "t11-csc": { lam: 8, dung: i ? 3 : 7 } } : {}, soBai: m[1], lam: m[2], dung: m[3], cuoi: m[4] === null ? 0 : nay - m[4] * n, de: i === 0 ? [{ id: "hsa01", tot: 38, lan: 1 }, { id: "hk11-1-1", tot: 8.25, lan: 2 }] : i === 1 ? [{ id: "hk11-1-1", tot: 6.5, lan: 1 }] : [] }));
   },
   async khoa(uid, v) { const k = nho.doc("thu.khoa", {}); k[uid] = v; nho.ghi("thu.khoa", k); },
   async noiDung() { return nho.doc("thu.nd", { bai: {}, video: {}, an: [] }); },
   async luuBai(id, goc) { const n = await this.noiDung(); if (goc === null) delete n.bai[id]; else n.bai[id] = goc; nho.ghi("thu.nd", n); },
   async luuChung(c) { const n = await this.noiDung(); Object.assign(n, c); nho.ghi("thu.nd", n); },
   /* Câu học sinh hỏi thầy */
+  async giaoBai() {
+    const h = d => { const t = new Date(Date.now() + d * 864e5); t.setHours(23, 59, 59, 0); return t.getTime(); };
+    return nho.doc("thu.giao", [{ id: "g1", lop: "TOAN11A1", l: "bai", v: "t11-ptlg", giao: Date.now() - 2 * 864e5, han: h(2), ghi: "Làm hết trước buổi thứ Bảy nhé" }]);
+  },
+  async luuGiao(ds) { nho.ghi("thu.giao", ds); },
   async dsHoi() {
     const c = (b, i) => (layBai(b) || { cau: [] }).cau[i], n = Date.now(), h = nho.doc("thu.hoso", {}), o = [];
     for (const [b, i, ten, t, g] of [["t11-csc", 3, "Học sinh mẫu 1", "Em không hiểu vì sao lại nhân với n trừ 1", 5], ["t11-csc", 3, "Học sinh mẫu 2", "", 20], ["t11-csc", 3, "Học sinh mẫu 3", "Bước 2 làm thế nào ra được ạ?", 26], ["t11-ptlg", 6, "Học sinh mẫu 2", "Khi nào thì cộng k2π, khi nào cộng kπ ạ?", 30]]) if (c(b, i)) o.push({ uid: ten, ten, lop: "TOAN11A1", k: c(b, i).id, t, l: n - g * 36e5 });
@@ -114,6 +119,9 @@ const KhoFB = {
     }
     return { bai: k.bai, video: c.video || {}, an: c.an || [] };
   },
+  /* Bài thầy giao: một tài liệu chung, học sinh chỉ đọc */
+  async giaoBai() { return (await this.lay("cauhinh", "giaobai") || {}).ds || []; },
+  async luuGiao(ds) { await FB.setDoc(this.d("cauhinh", "giaobai"), { ds }); },
   async dsHoi() { return (await FB.getDocs(FB.collection(this.db, "tiendo"))).docs.flatMap(x => nhatHoi(x.data(), x.id)); },
   async traLoi() { return (await this.lay("cauhinh", "traloi") || {}).q || {}; },
   async luuTraLoi(q) { await FB.setDoc(this.d("cauhinh", "traloi"), { q }); },
