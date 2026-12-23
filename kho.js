@@ -8,6 +8,8 @@ const nho = {
   ghi(k, v) { this.tam[k] = v; try { localStorage.setItem("hthung." + k, JSON.stringify(v)); } catch (e) { } },
   xoa(k) { delete this.tam[k]; try { localStorage.removeItem("hthung." + k); } catch (e) { } }
 };
+/* Ngày thứ Hai của tuần này, lech = -1 là tuần trước */
+const dauTuan = (lech = 0) => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7 + 7 * lech); return homNay(d); };
 const homNay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 /* Hạn sử dụng: 0 hoặc không có nghĩa là không giới hạn */
 const themNam = t => { const d = new Date(Math.max(Date.now(), t || 0)); d.setFullYear(d.getFullYear() + 1); return d.getTime(); };
@@ -60,6 +62,13 @@ const KhoThu = {
   },
   async traLoi() { return nho.doc("thu.tl", {}); },
   async luuTraLoi(q) { nho.ghi("thu.tl", q); },
+  /* Bảng thi đua: dữ liệu mẫu cộng với kết quả của em đang dùng thử */
+  async thiDua() {
+    const m = [[3, 74, 97.5], [3, 61, 81], [2, 52, 72.5], [2, 47, 64], [2, 44, 58], [2, 38, 47.5], [2, 33, 34], [1, 40, 40], [1, 24, 27], [1, 19, 20.5], [1, 15, 15], [0, 6, 0]], h = nho.doc("thu.td", null);
+    return [...m.map(([n, c, d], i) => { const o = (b, x) => ({ k: khoaTD(b), n: n * x, c: c * x, d: d * x }); return { uid: "td" + i, ten: "Học sinh mẫu " + (i + 1), hn: { k: khoaTD("hn"), n: +(i % 4 < 2), c: i % 4 < 2 ? 15 + i : 8, d: i % 4 < 2 ? 15 + i : 0 }, hq: { k: khoaTD("hq"), n: +(i % 3 < 2), c: 15 + 2 * i, d: i % 3 < 2 ? Math.min(40, 15 + 2.5 * i) : 0 }, tu: o("tu", 1), tt: o("tt", [2, 3, 1][i % 3]), th: o("th", [4, 3, 5][i % 3]), tp: o("tp", [5, 6, 3][i % 3]) }; }), ...(h ? [{ uid: "hs", ...h }] : [])];
+  },
+  async luuThiDua(v) { v ? nho.ghi("thu.td", v) : nho.xoa("thu.td"); },
+  async luuAnTD(tdAn) { const n = await this.noiDung(); n.tdAn = tdAn; nho.ghi("thu.nd", n); },
   async hoi() { await new Promise(r => setTimeout(r, 500)); return "Đây là bản dùng thử nên gia sư AI chưa được nối. Sau khi thầy cài đặt xong, gia sư sẽ **gợi ý từng bước** cho đúng câu em đang làm, có hiển thị công thức như $x^2-5x+6=(x-2)(x-3)$."; }
 };
 
@@ -117,7 +126,7 @@ const KhoFB = {
       if (c.phienBan) (await FB.getDocs(FB.collection(this.db, "noidung"))).forEach(x => bai[x.id] = x.data().goc);
       k = { phienBan: c.phienBan, bai }; nho.ghi("nd", k);
     }
-    return { bai: k.bai, video: c.video || {}, an: c.an || [] };
+    return { bai: k.bai, video: c.video || {}, an: c.an || [], tdAn: c.tdAn || [] };
   },
   /* Bài thầy giao: một tài liệu chung, học sinh chỉ đọc */
   async giaoBai() { return (await this.lay("cauhinh", "giaobai") || {}).ds || []; },
@@ -129,6 +138,10 @@ const KhoFB = {
   async luuBai(id, goc) { goc === null ? await FB.deleteDoc(this.d("noidung", id)) : await FB.setDoc(this.d("noidung", id), { goc }); await this.tangPB(); },
   /* mergeFields để xoá hẳn link video cũ thay vì trộn */
   async luuChung(c) { await FB.setDoc(this.d("cauhinh", "chung"), { ...c, phienBan: Date.now() }, { mergeFields: [...Object.keys(c), "phienBan"] }); },
+  /* Bảng thi đua: mỗi em một dòng thidua/{uid} do máy của em ghi, chỉ bạn cùng lớp và thầy đọc được */
+  async thiDua(lop) { return (await FB.getDocs(FB.query(FB.collection(this.db, "thidua"), FB.where("lop", "==", lop)))).docs.map(x => ({ uid: x.id, ...x.data() })); },
+  async luuThiDua(v) { const d = this.d("thidua", this.nguoi.uid); v ? await FB.setDoc(d, v) : await FB.deleteDoc(d); },
+  async luuAnTD(tdAn) { await FB.setDoc(this.d("cauhinh", "chung"), { tdAn }, { merge: true }); },
   async hoi(d) {
     const idToken = await this.auth.currentUser.getIdToken();
     const r = await fetch(CH.linkGiaSu, { method: "POST", body: JSON.stringify({ idToken, ...d }) });
