@@ -72,6 +72,14 @@ const lui = t => `<button class="lui" data-a="lui">‹ ${t}</button>`;
 
 /* ---------- Các màn hình ---------- */
 const trongZalo = () => /Zalo|FBAN|FBAV|FB_IAB|Instagram|Messenger|; wv\)/i.test(navigator.userAgent);
+/* Lý thuyết chia theo phần: "## Phần 1. Tên (ví dụ 1, 2)" thì ví dụ hiện ngay dưới phần đó */
+const theVD = (v, i) => `<div class="the oly vd"><h3>Ví dụ ${i + 1}</h3>${md(v.de)}<details><summary>Xem lời giải</summary>${md(v.giai)}</details></div>`;
+const lyThuyet = b => b.lythuyet.split(/^(?=## )/m).map(p => {
+  const m = p.match(/^## (.+?)(?: \(ví dụ ([\d, ]+)\))?\n([\s\S]*)$/); if (!m) return md(p);
+  return `<h2 class="phan-lt">${thoat(m[1])}</h2>${md(m[3])}${(m[2] || "").split(",").map(x => +x - 1).filter(x => b.vidu[x]).map(x => theVD(b.vidu[x], x)).join("")}`;
+}).join("");
+const VO_GHI = new Set();
+const tenTep = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^\w ]+/g, " ").replace(/ +/g, " ").trim();
 const MAN = {
   vao() {
     const nut = DUNG_THU
@@ -111,14 +119,14 @@ const MAN = {
     const b = layBai(S.man.id); if (!b) return MAN.hoc();
     const t = S.man.tab || "lt", tabs = [["lt", "Lý thuyết"], ["vd", "Ví dụ"], ["video", "Video"]].filter(([k]) => k === "lt" ? b.lythuyet : k === "vd" ? b.vidu.length : b.video.length);
     const than = {
-      lt: () => md(b.lythuyet),
-      vd: () => b.vidu.map((v, i) => `<div class="the oly vd"><h3>Ví dụ ${i + 1}</h3>${md(v.de)}<details><summary>Xem lời giải</summary>${md(v.giai)}</details></div>`).join(""),
+      lt: () => lyThuyet(b),
+      vd: () => b.vidu.map(theVD).join(""),
       video: () => b.video.map((v, i) => DUNG_THU ? `<p><a class="nut phu rong" href="https://www.youtube.com/watch?v=${maYT(v)}" target="_blank" rel="noopener">Mở video ${i + 1} trên YouTube</a></p>` : `<iframe class="video" src="https://www.youtube-nocookie.com/embed/${maYT(v)}?rel=0" title="Video ${i + 1}" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe><p><a class="mo" href="https://www.youtube.com/watch?v=${maYT(v)}" target="_blank" rel="noopener">Không xem được? Mở trên YouTube</a></p>`).join("")
     };
     const tt = tabs.some(x => x[0] === t) ? t : (tabs[0] || [])[0];
     return khung(`${lui("Danh sách bài")}<h1>${thoat(b.ten)}</h1><p class="nho">${thoat(b.khoi)}, ${thoat(b.chuong)}</p>`,
       `<div class="tab" role="tablist">${tabs.map(([k, n]) => `<button role="tab" data-a="tabbai" data-v="${k}" aria-selected="${k === tt}">${n}</button>`).join("")}</div>${tt ? than[tt]() : ""}
-<div class="hang" style="margin-top:22px">${b.cau.length ? `<button class="nut" data-a="lam" data-v="${thoat(b.id)}">Luyện ${b.cau.length} câu</button>` : ""}${CO_GIA_SU ? `<button class="nut phu" data-a="moGS" data-v="${thoat(b.id)}">Hỏi gia sư AI</button>` : ""}</div>`);
+<div class="hang" style="margin-top:22px">${b.cau.length ? `<button class="nut" data-a="lam" data-v="${thoat(b.id)}">Luyện ${b.cau.length} câu</button>` : ""}${CO_GIA_SU ? `<button class="nut phu" data-a="moGS" data-v="${thoat(b.id)}">Hỏi gia sư AI</button>` : ""}</div>${VO_GHI.has(b.id) ? `<div class="the vo-ghi"><h3>Vở ghi bài</h3><p class="mo">Có sẵn lý thuyết và đề ví dụ giống trên video, chừa dòng kẻ để em ghi lời giải. In trên giấy A4.</p><a class="nut phu" href="pdf/${thoat(b.id)}.pdf" download="Vo ghi ${thoat(tenTep(b.khoi + " " + b.ten))}.pdf">Tải vở ghi (PDF)</a></div>` : ""}`);
   },
   lam() {
     const L = S.lt; if (L.i >= L.ds.length) return MAN.xong(); if (L.xem !== L.i) { L.xem = L.i; L.bd = Date.now(); }
@@ -948,7 +956,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") dongPhu(); i
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); S.cai = e; if (S.nguoi && S.man.ten === "tk") ve(); });
 
 document.title = APP;
-{ const r = docBai(window.NOI_DUNG || ""); GOC = r.bai; if (r.loi.length) console.warn("Nội dung gốc có lỗi", r.loi); gopBai(); }
+{ const r = docBai(window.NOI_DUNG || ""); GOC = r.bai; (window.VO_MAU || r.bai.map(b => b.id)).forEach(i => VO_GHI.add(i)); if (r.loi.length) console.warn("Nội dung gốc có lỗi", r.loi); gopBai(); }
 if (!DUNG_THU && "serviceWorker" in navigator) {
   const co = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (co) { S.moi = true; if (S.nguoi && $(".day") && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) ve(); } });
