@@ -65,7 +65,7 @@ addEventListener("popstate", e => {
   if (S.nguoi && e.state && e.state.man) { S.man = e.state.man; if (S.man.ten === "lam" && !S.lt || S.man.ten === "giao" && !S.nhapGiao || S.man.ten === "giaoct" && !S.hs || ["thi", "kqthi", "xemcau"].includes(S.man.ten) && !layDe(S.man.ten === "thi" ? S.thi && S.thi.de : S.man.id) || S.man.ten === "thi" && !S.thi) S.man = { ten: "hoc" }; ve(); scrollTo(0, 0); }
 });
 const TAB = () => S.nguoi.gv ? [["hoc", "Bài học"], ["lop", "Lớp"], ["nd", "Nội dung"], ["tk", "Tài khoản"]] : [["hoc", "Học"], ["on", "Ôn câu sai"], ["tiendo", "Tiến độ"], ["tk", "Tài khoản"]];
-const khung = (dau, than, day = true) => `<header class="bang"><div>${dau}</div></header><main class="khung">${than}</main>` +
+const khung = (dau, than, day = true) => `<header class="bang"><div>${dau}</div></header><main class="khung">${day && S.moi ? `<button class="luuy tl" data-a="napMoi"><b>App có bản mới</b><br>Bấm vào đây để cập nhật.</button>` : ""}${than}</main>` +
   (day ? `<nav class="day">${TAB().map(([k, t]) => `<button data-a="tab" data-v="${k}" ${S.man.ten === k ? 'aria-current="page"' : ""}>${bt(k)}${t}${k === "lop" && soViec() ? `<i class="so-cho" aria-label="${soViec()} việc cần xem">${soViec()}</i>` : ""}</button>`).join("")}</nav>` : "");
 const soViec = () => (S.cho || []).length + (S.hoi ? gomHoi().length : 0);
 const lui = t => `<button class="lui" data-a="lui">‹ ${t}</button>`;
@@ -557,6 +557,7 @@ MAN.giaoct = () => {
 };
 const suaGiao = async f => { await taiGiao(); S.giao = f(S.giao).filter(g => g.han > Date.now() - 200 * 864e5).slice(-300); await Kho.luuGiao(S.giao); };
 const LAM_GIAO = {
+  async napMoi() { if (henLuu) { clearTimeout(henLuu); henLuu = null; await Kho.luuTienDo(S.td).catch(() => { }); } location.reload(); },
   moGiao(id) { const g = S.giao.find(x => x.id === id); if (!g) return ve(); if (g.l === "de") return LAM.moDe(g.v); const [k, c] = g.v.split("|"); if (g.l === "chuong") { S.khoi = k; S.hk = hkChuong(k, c); return di("chuong", { khoi: k, ch: c }); } di("bai", { id: g.v }); },
   giaoMoi() { const k = "Toán " + ((S.man.ma + " " + S.man.tl).match(/1[0-2]/) || [S.khoi.slice(-2)])[0]; S.nhapGiao = { khoi: KHOI.includes(k) ? k : KHOI[0], l: "bai", v: "", han: ngayO(3), ghi: "", lop: [S.man.ma] }; di("giao", { ma: S.man.ma, tl: S.man.tl }); },
   xemGiao(id) { di("giaoct", { id, ma: S.man.ma, tl: S.man.tl }); },
@@ -831,5 +832,9 @@ addEventListener("beforeinstallprompt", e => { e.preventDefault(); S.cai = e; if
 
 document.title = APP;
 { const r = docBai(window.NOI_DUNG || ""); GOC = r.bai; if (r.loi.length) console.warn("Nội dung gốc có lỗi", r.loi); gopBai(); }
-if (!DUNG_THU && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
+if (!DUNG_THU && "serviceWorker" in navigator) {
+  const co = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (co) { S.moi = true; if (S.nguoi && $(".day") && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) ve(); } });
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => addEventListener("visibilitychange", () => { if (!document.hidden) r.update().catch(() => { }); })).catch(() => { });
+}
 napFirebase().then(() => Kho.mo(vaoApp)).catch(e => { $("#app").innerHTML = `<div class="khung trong"><h2>Chưa mở được app</h2><p>${thoat(loiMang(e))}</p></div>`; });
