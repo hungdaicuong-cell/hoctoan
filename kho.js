@@ -14,6 +14,8 @@ const themNam = t => { const d = new Date(Math.max(Date.now(), t || 0)); d.setFu
 const tienDoMoi = lop => ({ lop, bai: {}, sai: [], ngay: [], cap: 0, de: {} });
 
 /* ---------- Dùng thử ---------- */
+/* Câu hỏi của học sinh nằm ngay trong kết quả học của em đó: bai[mã bài].hoi hoặc de[mã đề].hoi */
+const nhatHoi = (td, uid, ten) => [...Object.values(td.bai || {}), ...Object.values(td.de || {})].flatMap(k => Object.entries(k && k.hoi || {}).map(([m, h]) => ({ uid, ten: String(h.n || ten || "Học sinh"), lop: td.lop || "", k: m, t: String(h.t || ""), l: +h.l || 0 })));
 const KhoThu = {
   nguoi: null,
   async mo(cb) { this.nguoi = nho.doc("thu.nguoi", null); cb(this.nguoi); this.cb = cb; },
@@ -39,12 +41,20 @@ const KhoThu = {
     const nay = Date.now(), n = 864e5;
     const mau = ma === "TOAN11A1" ? [["Học sinh mẫu 1", 5, 30, 26, 0], ["Học sinh mẫu 2", 3, 18, 11, 1], ["Học sinh mẫu 3", 1, 6, 2, 6], ["Học sinh mẫu 4", 0, 0, 0, null]] : [];
     const khoa = nho.doc("thu.khoa", {});
-    return mau.map((m, i) => ({ uid: "m" + i, ten: m[0], email: `mau${i + 1}@vidu`, khoa: !!khoa["m" + i], han: nho.doc("thu.han", { m0: themNam(0), m1: nay - 3 * n })["m" + i] || 0, soBai: m[1], lam: m[2], dung: m[3], cuoi: m[4] === null ? 0 : nay - m[4] * n, de: i === 0 ? [{ id: "hsa01", tot: 38, lan: 1 }, { id: "hk11-1-1", tot: 8.25, lan: 2 }] : i === 1 ? [{ id: "hk11-1-1", tot: 6.5, lan: 1 }] : [] }));
+    return mau.map((m, i) => ({ uid: "m" + i, ten: m[0], email: `mau${i + 1}@vidu`, khoa: !!khoa["m" + i], han: nho.doc("thu.han", { m0: themNam(0), m1: nay - 3 * n })["m" + i] || 0, bai: i < 3 ? { "t11-ptlg": { lam: 9, dung: 3 + i }, "t11-csc": { lam: 8, dung: i ? 3 : 7 } } : {}, soBai: m[1], lam: m[2], dung: m[3], cuoi: m[4] === null ? 0 : nay - m[4] * n, de: i === 0 ? [{ id: "hsa01", tot: 38, lan: 1 }, { id: "hk11-1-1", tot: 8.25, lan: 2 }] : i === 1 ? [{ id: "hk11-1-1", tot: 6.5, lan: 1 }] : [] }));
   },
   async khoa(uid, v) { const k = nho.doc("thu.khoa", {}); k[uid] = v; nho.ghi("thu.khoa", k); },
   async noiDung() { return nho.doc("thu.nd", { bai: {}, video: {}, an: [] }); },
   async luuBai(id, goc) { const n = await this.noiDung(); if (goc === null) delete n.bai[id]; else n.bai[id] = goc; nho.ghi("thu.nd", n); },
   async luuChung(c) { const n = await this.noiDung(); Object.assign(n, c); nho.ghi("thu.nd", n); },
+  /* Câu học sinh hỏi thầy */
+  async dsHoi() {
+    const c = (b, i) => (layBai(b) || { cau: [] }).cau[i], n = Date.now(), h = nho.doc("thu.hoso", {}), o = [];
+    for (const [b, i, ten, t, g] of [["t11-csc", 3, "Học sinh mẫu 1", "Em không hiểu vì sao lại nhân với n trừ 1", 5], ["t11-csc", 3, "Học sinh mẫu 2", "", 20], ["t11-csc", 3, "Học sinh mẫu 3", "Bước 2 làm thế nào ra được ạ?", 26], ["t11-ptlg", 6, "Học sinh mẫu 2", "Khi nào thì cộng k2π, khi nào cộng kπ ạ?", 30]]) if (c(b, i)) o.push({ uid: ten, ten, lop: "TOAN11A1", k: c(b, i).id, t, l: n - g * 36e5 });
+    return [...o, ...nhatHoi(nho.doc("thu.tiendo", null) || {}, "hs", h.ten)];
+  },
+  async traLoi() { return nho.doc("thu.tl", {}); },
+  async luuTraLoi(q) { nho.ghi("thu.tl", q); },
   async hoi() { await new Promise(r => setTimeout(r, 500)); return "Đây là bản dùng thử nên gia sư AI chưa được nối. Sau khi thầy cài đặt xong, gia sư sẽ **gợi ý từng bước** cho đúng câu em đang làm, có hiển thị công thức như $x^2-5x+6=(x-2)(x-3)$."; }
 };
 
@@ -86,7 +96,7 @@ const KhoFB = {
     const td = Object.fromEntries(t.docs.map(x => [x.id, x.data()]));
     return u.docs.map(x => {
       const h = x.data(), b = Object.values((td[x.id] || {}).bai || {});
-      return { uid: x.id, ten: h.ten, email: h.email, khoa: h.khoa, cho: !!h.cho, han: h.han || 0, soBai: b.filter(k => k.lam).length, lam: b.reduce((s, k) => s + (k.lam || 0), 0), dung: b.reduce((s, k) => s + (k.dung || 0), 0), cuoi: (td[x.id] || {}).cap || 0, de: Object.entries((td[x.id] || {}).de || {}).map(([id, d]) => ({ id, ...d })) };
+      return { uid: x.id, ten: h.ten, email: h.email, khoa: h.khoa, cho: !!h.cho, han: h.han || 0, bai: (td[x.id] || {}).bai || {}, soBai: b.filter(k => k.lam).length, lam: b.reduce((s, k) => s + (k.lam || 0), 0), dung: b.reduce((s, k) => s + (k.dung || 0), 0), cuoi: (td[x.id] || {}).cap || 0, de: Object.entries((td[x.id] || {}).de || {}).map(([id, d]) => ({ id, ...d })) };
     });
   },
   async khoa(uid, v) { await FB.updateDoc(this.d("users", uid), { khoa: v }); },
@@ -104,6 +114,9 @@ const KhoFB = {
     }
     return { bai: k.bai, video: c.video || {}, an: c.an || [] };
   },
+  async dsHoi() { return (await FB.getDocs(FB.collection(this.db, "tiendo"))).docs.flatMap(x => nhatHoi(x.data(), x.id)); },
+  async traLoi() { return (await this.lay("cauhinh", "traloi") || {}).q || {}; },
+  async luuTraLoi(q) { await FB.setDoc(this.d("cauhinh", "traloi"), { q }); },
   async tangPB(c = {}) { await FB.setDoc(this.d("cauhinh", "chung"), { ...c, phienBan: Date.now() }, { merge: true }); },
   async luuBai(id, goc) { goc === null ? await FB.deleteDoc(this.d("noidung", id)) : await FB.setDoc(this.d("noidung", id), { goc }); await this.tangPB(); },
   /* mergeFields để xoá hẳn link video cũ thay vì trộn */
