@@ -15,5 +15,5 @@ window.CAU_HINH = {
   },
 
   // Link gia sư AI (kết thúc bằng /exec). Để trống thì nút hỏi gia sư được ẩn
-  linkGiaSu: ""
+  linkGiaSu: "https://script.google.com/macros/s/AKfycbwEH1eDjC1BtmCA4KlcNscU2x7uBdmkgA0lQ5ApS-JywACJBAcOYTcZIlx20udHx8MI/exec"
 };

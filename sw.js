@@ -1,5 +1,5 @@
 /* Cho phép mở app khi mất mạng: luôn lấy bản mới nhất, mất mạng thì dùng bản đã lưu */
-const KHO = "hoctoan-v15";
+const KHO = "hoctoan-v16";
 const TEP = ["./", "index.html", "style.css", "fonts.css", "katex.min.js", "config.js", "noidung.js", "hocki.js", "cauthi.js", "hinh.js", "loi.js", "kho.js", "app.js", "firebase.js", "manifest.webmanifest", "icon-192.png", "logo.png", "logo-nho.png"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(KHO).then(c => c.addAll(TEP.map(t => new Request(t, { cache: "no-cache" }))))); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("hoctoan-") && x !== KHO).map(x => caches.delete(x)))).then(() => clients.claim())));
