@@ -87,19 +87,19 @@ const MAN = {
       : trongZalo()
         ? `<div class="luuy"><b>Mở bằng Chrome hoặc Safari để đăng nhập</b><br>Google không cho đăng nhập Gmail trong Zalo hay Facebook. Bấm dấu ⋯ ở góc màn hình, chọn “Mở bằng trình duyệt”, hoặc chép link dưới đây.</div><button class="nut rong" data-a="chepLink">Chép link app</button>`
         : `<button class="nut rong" data-a="vao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></svg>Đăng nhập bằng Gmail</button>`;
-    return `<div class="cua"><div class="duoi"><img class="logo" src="logo.png" alt="Logo Thầy Hưng CMA" width="230" height="230"><h1>${thoat(APP)}</h1><p>Tự học Toán 10, 11, 12 từ cơ bản và luyện đề HSA có bấm giờ.</p>${nut}</div></div>`;
+    return `<div class="cua"><div class="duoi"><img class="logo" src="logo.png" alt="Logo Thầy Hưng CMA" width="230" height="230"><h1>${thoat(APP)}</h1><p>Tự học Toán 10, 11, 12 từ cơ bản và luyện đề HSA có bấm giờ.</p>${nut}<p class="chan"><a class="lk" href="chinh-sach.html">Chính sách bảo mật</a></p></div></div>`;
   },
   dangky() {
     return `<header class="bang"><div><h1>Chào em!</h1><p>Điền một lần, lần sau mở app là học luôn.</p></div></header><main class="khung"><form data-f="dangky">
 <label class="o"><span>Họ và tên</span><input type="text" id="dk-ten" required minlength="2" maxlength="60" autocomplete="name" value="${thoat(S.nguoi.ten)}"></label>
 <label class="o"><span>Mã lớp thầy gửi</span><input type="text" id="dk-lop" required maxlength="20" autocapitalize="characters" autocomplete="off">${DUNG_THU ? "<small>Bản dùng thử: nhập TOAN11A1</small>" : ""}</label>
-<div class="the"><h3>App lưu những gì?</h3><p style="margin-top:6px">Họ tên, địa chỉ Gmail, lớp và kết quả luyện tập, để thầy theo dõi việc học. Bạn cùng lớp chỉ thấy tên và điểm chăm học trên bảng thi đua, em có thể ẩn tên bất cứ lúc nào.${CO_GIA_SU ? " Gia sư trong app là máy (AI), không phải người. Thầy có thể xem lại câu hỏi em gửi gia sư." : ""} Muốn xóa dữ liệu, em nhắn thầy.</p></div>
-<label class="dk"><input type="checkbox" id="dk-dy" required><span>Em và bố mẹ (người giám hộ) đã đọc và đồng ý cho app lưu các thông tin trên.</span></label>
+<div class="the"><h3>App lưu những gì?</h3><p style="margin-top:6px">Họ tên, địa chỉ Gmail, lớp và kết quả luyện tập, để thầy theo dõi việc học. Bạn cùng lớp chỉ thấy tên và điểm chăm học trên bảng thi đua, em có thể ẩn tên bất cứ lúc nào.${CO_GIA_SU ? " Gia sư trong app là máy (AI), không phải người. Thầy có thể xem lại câu hỏi em gửi gia sư." : ""} Em có thể tự xóa tài khoản và dữ liệu trong mục Tài khoản.</p><p style="margin-top:8px"><a class="lk" href="chinh-sach.html">Đọc chính sách bảo mật</a></p></div>
+<label class="dk"><input type="checkbox" id="dk-dy" required><span>Em và bố mẹ (người giám hộ) đã đọc chính sách bảo mật và đồng ý cho app lưu, dùng các thông tin trên để theo dõi việc học.</span></label>
 <button class="nut rong">Bắt đầu học</button></form><p style="text-align:center;margin-top:8px"><button class="mo" data-a="ra">Dùng Gmail khác</button></p></main>`;
   },
-  cho: () => `<div class="khung trong"><h2>Đang chờ thầy duyệt</h2><p>Em <b>${thoat(S.hoSo.ten)}</b> đã đăng ký lớp ${thoat(S.hoSo.lop)} bằng Gmail ${thoat(S.nguoi.email)}.</p><p>Em nhắn thầy để được duyệt. Duyệt xong, em mở lại app hoặc bấm nút dưới đây là vào học được.</p><button class="nut" data-a="tailai">Kiểm tra lại</button>${DUNG_THU ? `<p style="margin-top:14px"><button class="nut phu" data-a="thuduyet">Bản dùng thử: giả làm thầy duyệt</button></p>` : ""}<p style="margin-top:14px"><button class="mo" data-a="ra">Dùng Gmail khác</button></p></div>`,
-  hethan: () => `<div class="khung trong"><h2>Tài khoản đã hết hạn</h2><p>Hạn sử dụng của em đã hết từ ngày ${ngayVN(S.hoSo.han)}. Em nhắn thầy để gia hạn.</p><p>Kết quả học của em vẫn được giữ nguyên.</p><button class="nut" data-a="tailai">Kiểm tra lại</button><p style="margin-top:14px"><button class="mo" data-a="ra">Đăng xuất</button></p></div>`,
-  khoa: () => `<div class="khung trong"><h2>Tài khoản đang bị khóa</h2><p>Em liên hệ thầy để mở lại.</p><button class="nut phu" data-a="ra">Đăng xuất</button></div>`,
+  cho: () => `<div class="khung trong"><h2>Đang chờ thầy duyệt</h2><p>Em <b>${thoat(S.hoSo.ten)}</b> đã đăng ký lớp ${thoat(S.hoSo.lop)} bằng Gmail ${thoat(S.nguoi.email)}.</p><p>Em nhắn thầy để được duyệt. Duyệt xong, em mở lại app hoặc bấm nút dưới đây là vào học được.</p><button class="nut" data-a="tailai">Kiểm tra lại</button>${DUNG_THU ? `<p style="margin-top:14px"><button class="nut phu" data-a="thuduyet">Bản dùng thử: giả làm thầy duyệt</button></p>` : ""}<p style="margin-top:14px"><button class="mo" data-a="ra">Dùng Gmail khác</button></p><p><button class="mo" data-a="xoatk">Xóa đăng ký của em</button></p></div>`,
+  hethan: () => `<div class="khung trong"><h2>Tài khoản đã hết hạn</h2><p>Hạn sử dụng của em đã hết từ ngày ${ngayVN(S.hoSo.han)}. Em nhắn thầy để gia hạn hoặc để xóa tài khoản.</p><p>Kết quả học của em vẫn được giữ nguyên.</p><button class="nut" data-a="tailai">Kiểm tra lại</button><p style="margin-top:14px"><button class="mo" data-a="ra">Đăng xuất</button></p></div>`,
+  khoa: () => `<div class="khung trong"><h2>Tài khoản đang bị khóa</h2><p>Em liên hệ thầy để mở lại hoặc để xóa tài khoản.</p><button class="nut phu" data-a="ra">Đăng xuất</button></div>`,
   hoc() {
     const ds = baiHoc().filter(b => b.khoi === S.khoi), ch = [...new Set(ds.map(b => b.chuong))];
     const gan = ds.filter(b => (S.td.bai[b.id] || {}).lam).pop(), chMo = Math.max(0, gan ? ch.indexOf(gan.chuong) : 0);
@@ -166,13 +166,13 @@ ${saiDS.length ? `<h3 style="margin:20px 0 6px">Câu cần xem lại</h3>${saiDS
     return khung(`<h1>Tài khoản</h1><p>${thoat(S.nguoi.email)}</p>`,
       (S.nguoi.gv ? "" : `<form data-f="ten"><label class="o"><span>Họ và tên</span><input type="text" id="tk-ten" required minlength="2" maxlength="60" value="${thoat(S.hoSo.ten)}"></label><button class="nut phu">Lưu tên</button></form><p style="margin-top:14px" class="mo">Mã lớp: ${thoat(S.hoSo.lop)}. Muốn đổi lớp, em nhắn thầy.</p>${S.hoSo.han ? `<p class="mo">Hạn sử dụng: đến ${ngayVN(S.hoSo.han)}.</p>` : ""}`) +
       `${S.nguoi.gv ? veSaoLuu() : ""}<button class="nut phu rong" style="margin-top:18px" data-a="huongdan">Hướng dẫn sử dụng</button><div class="the" style="margin-top:18px"><h3>Cài app lên màn hình chính</h3>${S.cai ? `<button class="nut" style="margin-top:10px" data-a="cai">Cài app</button>` : `<ul style="margin:8px 0 0"><li><b>Android:</b> mở link bằng Chrome, bấm ⋮, chọn Thêm vào màn hình chính (hoặc Cài đặt ứng dụng).</li><li><b>iPhone:</b> mở link bằng Safari, bấm nút Chia sẻ, chọn Thêm vào MH chính.</li></ul>`}</div>
-<button class="nut do rong" data-a="ra">Đăng xuất</button>`);
+<button class="nut do rong" data-a="ra">Đăng xuất</button><p class="chan"><a class="lk" href="chinh-sach.html">Chính sách bảo mật</a>${S.nguoi.gv ? "" : `<button class="lk do" data-a="xoatk">Xóa tài khoản</button>`}</p>`);
   },
   lop() {
     const l = S.lop, h = S.hs;
     const dau = S.man.ma ? `${lui("Các lớp")}<h1>${thoat(S.man.tl)}</h1><p>Mã lớp: ${thoat(S.man.ma)}</p>` : "<h1>Lớp</h1><p>Gửi mã lớp cho học sinh để các em đăng ký.</p>";
     if (S.man.ma) return khung(dau, (h ? veCho() + (h.some(x => !x.cho) ? veGiaoGV() + veThiDuaGV() : "") : "") + (!h ? '<p class="mo">Đang tải…</p>' : !h.length ? '<div class="trong"><h2>Chưa có học sinh</h2><p>Gửi link app và mã lớp cho các em.</p></div>'
-      : (DUNG_THU ? '<p class="mo">Dữ liệu mẫu, không phải học sinh thật.</p>' : "") + `<button class="nut phu" data-a="chepBang">Chép bảng để dán vào Excel</button>` + veKSGV() + lopYeu(h) + h.filter(x => !x.cho).map(x => `<div class="dong"><div><b>${thoat(x.ten)}</b><br><span class="mo">${chuHan(x.han)}${x.lam ? `${x.soBai} bài, ${x.lam} câu, đúng ${pt(x.dung, x.lam)}%. ` : ""}${tkDe(x).chu}${x.cuoi ? `Học gần nhất ${new Date(x.cuoi).toLocaleDateString("vi-VN")}` : "Chưa làm bài nào"}</span></div><button data-a="giahan" data-v="${thoat(x.uid)}">Gia hạn</button><button data-a="khoa" data-v="${thoat(x.uid)}">${x.khoa ? "Mở khóa" : "Khóa"}</button></div>`).join("")));
+      : (DUNG_THU ? '<p class="mo">Dữ liệu mẫu, không phải học sinh thật.</p>' : "") + `<button class="nut phu" data-a="chepBang">Chép bảng để dán vào Excel</button>` + veKSGV() + lopYeu(h) + h.filter(x => !x.cho).map(x => `<div class="dong"><div><b>${thoat(x.ten)}</b><br><span class="mo">${chuHan(x.han)}${x.lam ? `${x.soBai} bài, ${x.lam} câu, đúng ${pt(x.dung, x.lam)}%. ` : ""}${tkDe(x).chu}${x.cuoi ? `Học gần nhất ${new Date(x.cuoi).toLocaleDateString("vi-VN")}` : "Chưa làm bài nào"}</span></div>${x.khoa ? "" : `<button data-a="giahan" data-v="${thoat(x.uid)}">Gia hạn</button>`}<button data-a="khoa" data-v="${thoat(x.uid)}">${x.khoa ? "Mở khóa" : "Khóa"}</button>${x.khoa ? `<button data-a="xoahs" data-v="${thoat(x.uid)}" style="color:var(--do)">Xóa</button>` : ""}</div>`).join("")));
     return khung(dau, (l ? veHoi() + veCho() : "") + (!l ? '<p class="mo">Đang tải…</p>' : l.map(x => `<button class="bai" data-a="xemlop" data-v="${thoat(x.ma)}"><span class="giua"><b>${thoat(x.ten)}</b><span class="mo">Mã: ${thoat(x.ma)}</span></span>›</button>`).join("") || '<p class="mo">Chưa có lớp nào.</p>') +
       `<form data-f="lop" class="the" style="margin-top:24px"><h3 style="margin-bottom:10px">Tạo lớp mới</h3><label class="o"><span>Tên lớp</span><input type="text" id="l-ten" required maxlength="40" placeholder="11A1"></label><label class="o"><span>Mã lớp</span><input type="text" id="l-ma" required pattern="[A-Za-z0-9\\-]{4,20}" autocapitalize="characters" placeholder="TOAN11A1-2026"><small>4 đến 20 ký tự: chữ không dấu, số, dấu gạch ngang. Nên đặt khó đoán.</small></label><button class="nut">Tạo lớp</button></form>`);
   },
@@ -258,7 +258,7 @@ ${MAU}`;
 
 function ve() {
   const f = document.activeElement && document.activeElement.id;
-  $("#app").innerHTML = !S.nguoi ? MAN.vao() : S.khoaTK ? (S.hoSo.cho ? MAN.cho() : S.hoSo.khoa ? MAN.khoa() : MAN.hethan()) : !S.nguoi.gv && !S.hoSo ? MAN.dangky() : (MAN[S.man.ten] || MAN.hoc)();
+  $("#app").innerHTML = !S.nguoi ? MAN.vao() : S.khoaTK ? (S.hoSo.cho ? S.man.ten === "xoatk" ? MAN.xoatk() : MAN.cho() : S.hoSo.khoa ? MAN.khoa() : MAN.hethan()) : !S.nguoi.gv && !S.hoSo ? MAN.dangky() : (MAN[S.man.ten] || MAN.hoc)();
   if (f === "tln" && $("#tln") && !$("#tln").disabled) $("#tln").focus();
 }
 
@@ -390,7 +390,7 @@ const HD_GV = `**1. Tạo lớp**
 - Bấm vào lớp để xem số bài, số câu, tỉ lệ đúng, điểm đề HSA, điểm đề giữa kì, cuối kì và ngày học gần nhất.
 - Chép bảng rồi dán vào Excel nếu cần lưu.
 - Ô Kiểm tra trình độ cho biết chương nào nhiều em còn hổng, từng em hổng gì, ai chưa làm. Bài chỉ khoảng 15 câu nên là đánh giá sơ bộ.
-- Khóa học sinh đã nghỉ hoặc hết hạn học.
+- Khóa học sinh đã nghỉ hoặc hết hạn học. Muốn xóa hẳn một em thì khóa trước, nút Xóa sẽ hiện ra. Xóa rồi không lấy lại được.
 
 **3. Duyệt học sinh mới**
 - Em nào đăng ký xong cũng phải chờ thầy duyệt mới vào học được. Số em đang chờ hiện ở nút Lớp.
@@ -1037,6 +1037,27 @@ const LAM_THI = {
 };
 
 /* ---------- Bấm nút ---------- */
+/* ---------- Xóa tài khoản ---------- */
+MAN.xoatk = () => S.nguoi.gv ? MAN.tk() : khung(`${lui(S.khoaTK ? "Quay lại" : "Tài khoản")}<h1>Xóa tài khoản</h1><p>${thoat(S.nguoi.email)}</p>`,
+  `<div class="the"><h3>Những thứ sẽ bị xóa hẳn</h3><ul style="margin:8px 0 0"><li>Họ tên, Gmail và lớp của em trong app.</li><li>Toàn bộ kết quả học, điểm đề, câu sai, lộ trình, câu em đã hỏi thầy.</li><li>Tên em trên bảng thi đua.</li></ul><p style="margin:10px 0 0"><b>Xóa rồi thì không lấy lại được</b>, kể cả khi em đăng ký lại bằng Gmail này. Gmail của em không bị ảnh hưởng.</p></div>
+${CO_GIA_SU ? `<div class="the"><h3>Câu em đã hỏi gia sư AI</h3><p style="margin:6px 0 0">Các câu này nằm trong sổ nhật ký riêng của thầy, chỉ ghi mã, không ghi tên. Muốn xóa cả phần này, em chép mã dưới đây gửi thầy <b>trước khi</b> xóa tài khoản.</p><p style="margin:8px 0;overflow-wrap:anywhere"><code>${thoat(S.nguoi.uid)}</code></p><button class="nut phu" data-a="chepMa">Chép mã của em</button></div>` : ""}
+<form data-f="xoatk"><label class="dk"><input type="checkbox" id="xt-dy" required><span>Em hiểu là mọi kết quả học sẽ mất và không lấy lại được.</span></label><button class="nut do rong"${S.dangXoa ? " disabled" : ""}>${S.dangXoa ? "Đang xóa…" : "Xóa tài khoản của em"}</button></form>${DUNG_THU ? "" : `<p class="mo" style="margin-top:10px">Google sẽ hỏi em đăng nhập lại một lần để chắc chắn đúng là em.</p>`}`);
+const LAM_XOA = {
+  xoatk: () => di("xoatk"),
+  chepMa: () => chep(S.nguoi.uid, "Đã chép mã."),
+  xoahs(v) { const h = S.hs.find(x => x.uid === v); xacNhan(`Xóa hẳn ${h.ten}? Hồ sơ và mọi kết quả học của em này sẽ mất, không lấy lại được. Em này vẫn có thể đăng ký lại từ đầu nếu có mã lớp.`, "Xóa hẳn", async () => { await Kho.xoaHS(v); S.hs = S.hs.filter(x => x !== h); ve(); bao(`Đã xóa ${h.ten}.`); }); }
+};
+async function xoaTaiKhoan() {
+  if (S.dangXoa || S.nguoi.gv) return; S.dangXoa = true; const n = $("form[data-f=xoatk] .nut"); n.disabled = true; n.textContent = "Đang xóa…";
+  /* Không để lần lưu đang chờ ghi lại dữ liệu vừa xóa */
+  const cho = henLuu; clearTimeout(henLuu); henLuu = null;
+  try { await Kho.xoaTK(); S.dangXoa = false; if (S.nguoi) await vaoApp(null); bao("Đã xóa tài khoản và kết quả học của em."); }
+  catch (e) {
+    S.dangXoa = false; if (cho && S.nguoi) luuXa().catch(() => { });
+    const c = String(e && (e.code || e.message)); bao("Chưa xóa được. " + (/user-mismatch/.test(c) ? "Em chọn nhầm Gmail, hãy chọn đúng Gmail đang dùng trong app." : /popup-closed|cancelled-popup/.test(c) ? "Em chưa đăng nhập lại để xác nhận." : /permission/.test(c) ? "Em nhắn thầy để thầy xóa giúp." : loiMang(e)));
+    if (S.man.ten === "xoatk") ve();
+  }
+}
 /* ---------- Sao lưu dữ liệu ---------- */
 const veSaoLuu = () => { const l = nho.doc("saoluu", 0), n = l ? -cachNgay(l) : 0;
   return `<div class="the" style="margin-top:18px"><h3>Sao lưu dữ liệu</h3><p style="margin:6px 0">Giữ một bản lớp, học sinh, hạn dùng, kết quả học, bài và video thầy thêm. Nên tải mỗi tuần.</p><p class="mo">${!l ? "Máy này chưa tải bản nào." : `Lần gần nhất trên máy này: ${ngayVN(l)}.${n > 7 ? ` <span class="sai">Đã ${n} ngày, thầy nên tải bản mới.</span>` : ""}`}</p><button class="nut rong" style="margin-top:10px" data-a="saoLuu"${S.dangSL ? " disabled" : ""}>${S.dangSL ? "Đang tải…" : "Tải bản sao lưu"}</button><button class="nut phu rong" style="margin-top:10px" data-a="saoLuuDS"${S.dangSL ? " disabled" : ""}>Tải danh sách học sinh (mở bằng Excel)</button><p class="mo" style="margin-top:10px">File có tên và Gmail học sinh. Thầy cất ở nơi riêng, không gửi lên nhóm.</p></div>`; };
@@ -1093,7 +1114,7 @@ const LAM = {
     else if (m === "ks") { S.ks.b--; ve(); scrollTo(0, 0); }
     else if (m === "kslam" || m === "lotrinh") di("hoc");
     else if (m === "giao" || m === "giaoct" || m === "thidua" || m === "kslop") di("lop", { ma: S.man.ma, tl: S.man.tl });
-    else if (m === "bai" || m === "de" || m === "kqthi" || m === "chuong") di("hoc"); else if (m === "hd") di("tk"); else if (m === "xemcau") di("kqthi", { id: S.man.id }); else if (m === "lop") { di("lop"); taiLop(); }
+    else if (m === "bai" || m === "de" || m === "kqthi" || m === "chuong") di("hoc"); else if (m === "hd" || m === "xoatk") di("tk"); else if (m === "xemcau") di("kqthi", { id: S.man.id }); else if (m === "lop") { di("lop"); taiLop(); }
     else if (m === "soan") { S.nhap = {}; S.man.id ? di("suand", { id: S.man.id }) : di("nd"); } else di("nd");
   },
   lam(v) { const b = layBai(v); batDau(v, b.ten, b.cau); },
@@ -1106,7 +1127,7 @@ const LAM = {
     if (L.i >= L.ds.length) { if (!L.on) { const k = kb(L.id); k.lan++; k.tot = Math.max(k.tot, L.kq.filter(r => r.dung).length); ghiLT(L.id, L.kq.filter(r => r.dung).length, L.ds.length); } { const d = L.kq.filter(r => r.dung).length, n = L.ds.length; if (L.id) ghiGiao("bai", L.id, d, n); else if (L.ve && L.ve.ten === "chuong") ghiGiao("chuong", L.ve.khoi + "|" + L.ve.ch, d, n); } xongViec(L.id ? "bai" : L.ve && L.ve.ten === "chuong" ? "on" : "sai"); luuTD(true); }
     ve(); scrollTo(0, 0);
   },
-  ...LAM_THI, ...LAM_KS, ...LAM_HOTRO, ...LAM_GIAO, ...LAM_TD, ...LAM_SL,
+  ...LAM_THI, ...LAM_KS, ...LAM_HOTRO, ...LAM_GIAO, ...LAM_TD, ...LAM_SL, ...LAM_XOA,
   moGS, dong: dongPhu, goiy: v => guiGS(v), gui: () => guiGS($("#gs-o").value),
   async dongy() { const f = S.xn; dongPhu(); try { await f(); } catch (e) { bao(loiMang(e)); } },
   async cai() { S.cai.prompt(); await S.cai.userChoice; S.cai = null; ve(); },
@@ -1139,6 +1160,7 @@ const NOP = {
     const t = Date.now(); await suaGiao(ds => [...ds, ...n.lop.map((lop, i) => ({ id: t.toString(36) + i, lop, l: n.l, v: n.v, giao: t, han, ghi: n.ghi.trim().slice(0, 120) }))]);
     di("lop", { ma: S.man.ma, tl: S.man.tl }, true); bao("Đã giao bài. Thầy nhắn thêm một câu lên nhóm lớp nhé.");
   },
+  xoatk: () => xoaTaiKhoan(),
   async hoi(f) { const k = f.dataset.k, n = noiHoi(k, true), t = $("#hoi-t").value.trim().slice(0, 200); if (!n) return; n.hoi = { ...n.hoi, [k]: { t, l: Date.now(), n: S.hoSo.ten } }; dongPhu(); luuTD(true); ve(); bao("Đã gửi thầy."); },
   async traloi(f) { const t = f.querySelector("textarea").value.trim(); if (t) await guiTL(f.dataset.k, t); },
   async dangky() { const h = { ten: $("#dk-ten").value.trim().replace(/\s+/g, " "), lop: $("#dk-lop").value.trim().toUpperCase() }; if (h.ten.length < 2) return bao("Em điền họ và tên."); await Kho.dangKy(h); await vaoApp(S.nguoi); },

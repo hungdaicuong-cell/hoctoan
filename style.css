@@ -178,3 +178,5 @@ fieldset.o{border:0;padding:0;margin:0 0 16px}fieldset.o legend{font-weight:600;
 .lt-the{display:flex;width:100%;gap:12px;align-items:center;text-align:left;margin-bottom:20px}.lt-the>span{flex:1}.lt-the .bar{display:block;margin:8px 0 0}
 .ks-em{border-bottom:1px solid var(--ke)}.ks-em summary{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--chu)}.ks-em summary>span:first-child{flex:1}.ks-em summary>span:last-child{flex:none;font-weight:800;color:var(--xanh)}
 .viec-can{padding-left:24px;margin:6px 0 20px}.viec-can li{margin:0;padding:8px 0;border-bottom:1px solid var(--ke)}.viec-can li::marker{font-weight:800;color:var(--xanh)}.viec-can span{display:block;color:var(--mo);font-size:15px}
+
+.lk{color:var(--mo);text-decoration:underline;text-underline-offset:3px;font-size:14px;padding:10px;min-height:44px;display:inline-flex;align-items:center}.lk.do{color:var(--do)}.chan{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin:14px 0 0}
