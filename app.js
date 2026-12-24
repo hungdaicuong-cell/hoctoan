@@ -165,7 +165,7 @@ ${saiDS.length ? `<h3 style="margin:20px 0 6px">Câu cần xem lại</h3>${saiDS
   tk() {
     return khung(`<h1>Tài khoản</h1><p>${thoat(S.nguoi.email)}</p>`,
       (S.nguoi.gv ? "" : `<form data-f="ten"><label class="o"><span>Họ và tên</span><input type="text" id="tk-ten" required minlength="2" maxlength="60" value="${thoat(S.hoSo.ten)}"></label><button class="nut phu">Lưu tên</button></form><p style="margin-top:14px" class="mo">Mã lớp: ${thoat(S.hoSo.lop)}. Muốn đổi lớp, em nhắn thầy.</p>${S.hoSo.han ? `<p class="mo">Hạn sử dụng: đến ${ngayVN(S.hoSo.han)}.</p>` : ""}`) +
-      `<button class="nut phu rong" style="margin-top:18px" data-a="huongdan">Hướng dẫn sử dụng</button><div class="the" style="margin-top:18px"><h3>Cài app lên màn hình chính</h3>${S.cai ? `<button class="nut" style="margin-top:10px" data-a="cai">Cài app</button>` : `<ul style="margin:8px 0 0"><li><b>Android:</b> mở link bằng Chrome, bấm ⋮, chọn Thêm vào màn hình chính (hoặc Cài đặt ứng dụng).</li><li><b>iPhone:</b> mở link bằng Safari, bấm nút Chia sẻ, chọn Thêm vào MH chính.</li></ul>`}</div>
+      `${S.nguoi.gv ? veSaoLuu() : ""}<button class="nut phu rong" style="margin-top:18px" data-a="huongdan">Hướng dẫn sử dụng</button><div class="the" style="margin-top:18px"><h3>Cài app lên màn hình chính</h3>${S.cai ? `<button class="nut" style="margin-top:10px" data-a="cai">Cài app</button>` : `<ul style="margin:8px 0 0"><li><b>Android:</b> mở link bằng Chrome, bấm ⋮, chọn Thêm vào màn hình chính (hoặc Cài đặt ứng dụng).</li><li><b>iPhone:</b> mở link bằng Safari, bấm nút Chia sẻ, chọn Thêm vào MH chính.</li></ul>`}</div>
 <button class="nut do rong" data-a="ra">Đăng xuất</button>`);
   },
   lop() {
@@ -424,7 +424,12 @@ const HD_GV = `**1. Tạo lớp**
 - Làm như thêm bài mới, gửi Claude file Word của đề. Dòng @bai ghi chương là Đề ôn giữa kì 1, Đề ôn cuối kì 1, Đề ôn giữa kì 2 hoặc Đề ôn cuối kì 2.
 - Đề hiện trong thẻ Học kì của khối đó, làm bấm giờ 90 phút, chấm thang điểm 10.
 
-**10. Lưu ý**
+**10. Sao lưu dữ liệu**
+- Vào Tài khoản, bấm Tải bản sao lưu mỗi tuần một lần, nên làm trên máy tính. File này giữ lớp, học sinh, hạn dùng, kết quả học, bài và video thầy thêm.
+- Bấm Tải danh sách học sinh để có bảng mở bằng Excel.
+- Hai file có tên và Gmail của học sinh nên chỉ cất ở nơi riêng của thầy, không gửi lên nhóm.
+
+**11. Lưu ý**
 - Đọc lại đáp án trước khi giao bài.
 - Kết quả trong app để theo dõi việc tự học, không nên lấy làm điểm chính thức.
 - App vẽ được đồ thị, bảng biến thiên và hình học đơn giản. Xem kỹ hình ở bước Kiểm tra và xem trước rồi mới lưu.`;
@@ -548,7 +553,8 @@ const baiChuong = (l, i) => baiHoc().filter(b => b.khoi === "Toán " + l && b.ch
 const tenKhoa = k => { const [l, i] = String(k).split("."); return dsChuong(+l)[+i] || ""; };
 const khoaCau = id => { const b = layBai(id.split("~")[0]); if (!b) return ""; const l = +b.khoi.slice(5), i = dsChuong(l).indexOf(b.chuong); return i < 0 ? "" : l + "." + i; };
 const mucKS = ([d, n]) => d / n >= .75 ? 0 : d / n >= .4 || n < 2 ? 1 : 2;
-const layKS = bai => (((bai || S.td.bai) || {}).gb || {}).ks;
+/* Dữ liệu hỏng thì coi như chưa kiểm tra, để không làm lỗi trang lớp của thầy */
+const layKS = bai => { const k = (((bai || S.td.bai) || {}).gb || {}).ks; return k && Array.isArray(k.lt) && k.lt.every(w => w && Array.isArray(w.b)) && k.kq && typeof k.kq === "object" ? k : undefined; };
 const dangKS = () => S.ks || (S.ks = nho.doc("ks." + S.nguoi.uid, null)), luuKS = () => S.ks ? nho.ghi("ks." + S.nguoi.uid, S.ks) : nho.xoa("ks." + S.nguoi.uid);
 const tron = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 /* Chia n câu cho các chương, chương mới học được chia trước */
@@ -1031,6 +1037,37 @@ const LAM_THI = {
 };
 
 /* ---------- Bấm nút ---------- */
+/* ---------- Sao lưu dữ liệu ---------- */
+const veSaoLuu = () => { const l = nho.doc("saoluu", 0), n = l ? -cachNgay(l) : 0;
+  return `<div class="the" style="margin-top:18px"><h3>Sao lưu dữ liệu</h3><p style="margin:6px 0">Giữ một bản lớp, học sinh, hạn dùng, kết quả học, bài và video thầy thêm. Nên tải mỗi tuần.</p><p class="mo">${!l ? "Máy này chưa tải bản nào." : `Lần gần nhất trên máy này: ${ngayVN(l)}.${n > 7 ? ` <span class="sai">Đã ${n} ngày, thầy nên tải bản mới.</span>` : ""}`}</p><button class="nut rong" style="margin-top:10px" data-a="saoLuu"${S.dangSL ? " disabled" : ""}>${S.dangSL ? "Đang tải…" : "Tải bản sao lưu"}</button><button class="nut phu rong" style="margin-top:10px" data-a="saoLuuDS"${S.dangSL ? " disabled" : ""}>Tải danh sách học sinh (mở bằng Excel)</button><p class="mo" style="margin-top:10px">File có tên và Gmail học sinh. Thầy cất ở nơi riêng, không gửi lên nhóm.</p></div>`; };
+async function taiTep(ten, tep) {
+  /* Bản chạy thử nằm trong trang Claude phải lưu tệp qua cửa riêng của trang đó */
+  if (DUNG_THU && window.claude && claude.use) { const d = await claude.use("downloads"); if (!d) throw Error("Trang này không cho lưu tệp."); return d.save({ filename: ten, data: tep }); }
+  const u = URL.createObjectURL(tep), a = document.createElement("a");
+  a.href = u; a.download = ten; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4);
+}
+/* Chữ dạng UTF-16, cột cách nhau bằng tab: Excel tiếng Việt hay tiếng Anh đều mở đúng dấu, đúng cột */
+const tepExcel = s => { const m = new Uint16Array(s.length + 1); m[0] = 0xFEFF; for (let i = 0; i < s.length; i++) m[i + 1] = s.charCodeAt(i); return new Blob([m], { type: "text/csv" }); };
+/* Bảng cho Excel: ô bắt đầu bằng = + - @ thêm dấu nháy để Excel không coi là công thức */
+function bangHS(c) {
+  const o = v => { let t = String(v ?? "").replace(/[\r\n\t]+/g, " "); if (/^\s*[=+\-@]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; }, ng = t => t ? ngayVN(t) : "";
+  const h = Object.entries(c.users).map(([id, u]) => { const t = c.tiendo[id] || {}, b = Object.values(t.bai || {}), lam = b.reduce((s, k) => s + (k && k.lam || 0), 0), dung = b.reduce((s, k) => s + (k && k.dung || 0), 0);
+    return [(c.lop[u.lop] || {}).ten || "", u.lop, u.ten, u.email, u.cho ? "Chờ duyệt" : u.khoa ? "Đã khóa" : hetHan(u.han) ? "Hết hạn" : "Đang học", u.han ? ng(u.han) : "Không giới hạn", ng(u.tao), lam, lam ? pt(dung, lam) : "", ng(t.cap)]; })
+    .sort((a, b) => String(a[1]).localeCompare(String(b[1])) || String(a[2]).localeCompare(String(b[2]), "vi"));
+  return [["Lớp", "Mã lớp", "Họ tên", "Gmail", "Trạng thái", "Hạn sử dụng", "Ngày đăng ký", "Số câu đã làm", "Tỉ lệ đúng (%)", "Học gần nhất"], ...h].map(d => d.map(o).join("\t")).join("\r\n");
+}
+const LAM_SL = {
+  async saoLuu(v) {
+    if (S.dangSL || !S.nguoi.gv) return; S.dangSL = true; ve();
+    try {
+      const c = await Kho.saoLuu(), sl = Object.fromEntries(Object.entries(c).map(([k, x]) => [k, Object.keys(x).length])), nay = homNay();
+      if (v === "ds") { await taiTep(`Danh sach hoc sinh ${nay}.csv`, tepExcel(bangHS(c))); bao(`Đã tạo danh sách ${sl.users} học sinh. Xem trong mục Tải xuống.`); }
+      else { await taiTep(`Sao luu hoc toan ${nay}.json`, new Blob([JSON.stringify({ app: "hoctoan", ban: 1, luc: Date.now(), thu: DUNG_THU, soLuong: sl, duLieu: c })], { type: "application/json" })); nho.ghi("saoluu", Date.now()); bao(`Đã tạo bản sao lưu: ${sl.lop} lớp, ${sl.users} học sinh, ${sl.tiendo} kết quả học. Xem trong mục Tải xuống.`); }
+    } catch (e) { bao("Chưa tải được tệp. " + (e && e.code === "declined" ? "Thầy đã bấm hủy, bấm lại nếu muốn lưu." : loiMang(e))); }
+    S.dangSL = false; if (S.nguoi && S.man.ten === "tk") ve();
+  },
+  saoLuuDS() { return LAM_SL.saoLuu("ds"); }
+};
 const LAM = {
   async vao(v) { try { await Kho.vao(v); } catch (e) { bao(loiMang(e)); } },
   ra: () => xacNhan("Đăng xuất khỏi app?", "Đăng xuất", async () => { if (henLuu) { clearTimeout(henLuu); henLuu = null; await luuXa().catch(() => { }); } await Kho.ra(); }),
@@ -1069,7 +1106,7 @@ const LAM = {
     if (L.i >= L.ds.length) { if (!L.on) { const k = kb(L.id); k.lan++; k.tot = Math.max(k.tot, L.kq.filter(r => r.dung).length); ghiLT(L.id, L.kq.filter(r => r.dung).length, L.ds.length); } { const d = L.kq.filter(r => r.dung).length, n = L.ds.length; if (L.id) ghiGiao("bai", L.id, d, n); else if (L.ve && L.ve.ten === "chuong") ghiGiao("chuong", L.ve.khoi + "|" + L.ve.ch, d, n); } xongViec(L.id ? "bai" : L.ve && L.ve.ten === "chuong" ? "on" : "sai"); luuTD(true); }
     ve(); scrollTo(0, 0);
   },
-  ...LAM_THI, ...LAM_KS, ...LAM_HOTRO, ...LAM_GIAO, ...LAM_TD,
+  ...LAM_THI, ...LAM_KS, ...LAM_HOTRO, ...LAM_GIAO, ...LAM_TD, ...LAM_SL,
   moGS, dong: dongPhu, goiy: v => guiGS(v), gui: () => guiGS($("#gs-o").value),
   async dongy() { const f = S.xn; dongPhu(); try { await f(); } catch (e) { bao(loiMang(e)); } },
   async cai() { S.cai.prompt(); await S.cai.userChoice; S.cai = null; ve(); },

@@ -67,6 +67,17 @@ const KhoThu = {
     const m = [[3, 74, 97.5], [3, 61, 81], [2, 52, 72.5], [2, 47, 64], [2, 44, 58], [2, 38, 47.5], [2, 33, 34], [1, 40, 40], [1, 24, 27], [1, 19, 20.5], [1, 15, 15], [0, 6, 0]], h = nho.doc("thu.td", null);
     return [...m.map(([n, c, d], i) => { const o = (b, x) => ({ k: khoaTD(b), n: n * x, c: c * x, d: d * x }); return { uid: "td" + i, ten: "Học sinh mẫu " + (i + 1), hn: { k: khoaTD("hn"), n: +(i % 4 < 2), c: i % 4 < 2 ? 15 + i : 8, d: i % 4 < 2 ? 15 + i : 0 }, hq: { k: khoaTD("hq"), n: +(i % 3 < 2), c: 15 + 2 * i, d: i % 3 < 2 ? Math.min(40, 15 + 2.5 * i) : 0 }, tu: o("tu", 1), tt: o("tt", [2, 3, 1][i % 3]), th: o("th", [4, 3, 5][i % 3]), tp: o("tp", [5, 6, 3][i % 3]) }; }), ...(h ? [{ uid: "hs", ...h }] : [])];
   },
+  /* Bản sao lưu của bản dùng thử: cùng khuôn với bản thật */
+  async saoLuu() {
+    const c = { lop: {}, users: {}, tiendo: {}, thidua: {}, noidung: {}, cauhinh: {} }, n = await this.noiDung();
+    for (const l of this.dsLop()) {
+      c.lop[l.ma] = { ten: l.ten };
+      for (const x of await this.hocSinh(l.ma)) { c.users[x.uid] = { ten: x.ten, lop: l.ma, email: x.email, khoa: x.khoa, han: x.han, dongY: true, tao: Date.now() - 30 * 864e5 }; if (x.lam) c.tiendo[x.uid] = { lop: l.ma, bai: x.bai, sai: [], ngay: [], cap: x.cuoi, de: Object.fromEntries(x.de.map(({ id, ...d }) => [id, d])) }; }
+    }
+    for (const [id, goc] of Object.entries(n.bai)) c.noidung[id] = { goc };
+    c.cauhinh = { chung: { video: n.video, an: n.an }, giaobai: { ds: await this.giaoBai() }, traloi: { q: await this.traLoi() } };
+    return c;
+  },
   async luuThiDua(v) { v ? nho.ghi("thu.td", v) : nho.xoa("thu.td"); },
   async luuAnTD(tdAn) { const n = await this.noiDung(); n.tdAn = tdAn; nho.ghi("thu.nd", n); },
   async hoi() { await new Promise(r => setTimeout(r, 500)); return "Đây là bản dùng thử nên gia sư AI chưa được nối. Sau khi thầy cài đặt xong, gia sư sẽ **gợi ý từng bước** cho đúng câu em đang làm, có hiển thị công thức như $x^2-5x+6=(x-2)(x-3)$."; }
@@ -140,6 +151,16 @@ const KhoFB = {
   async luuChung(c) { await FB.setDoc(this.d("cauhinh", "chung"), { ...c, phienBan: Date.now() }, { mergeFields: [...Object.keys(c), "phienBan"] }); },
   /* Bảng thi đua: mỗi em một dòng thidua/{uid} do máy của em ghi, chỉ bạn cùng lớp và thầy đọc được */
   async thiDua(lop) { return (await FB.getDocs(FB.query(FB.collection(this.db, "thidua"), FB.where("lop", "==", lop)))).docs.map(x => ({ uid: x.id, ...x.data() })); },
+  /* Bản sao lưu: đọc thẳng từ máy chủ. Mất mạng thì Firebase trả bản nhớ tạm có thể thiếu, khi đó báo lỗi chứ không lưu */
+  async saoLuu() {
+    const c = {};
+    await Promise.all(["lop", "users", "tiendo", "thidua", "noidung", "cauhinh"].map(async k => {
+      const s = await FB.getDocs(FB.collection(this.db, k));
+      if (s.metadata && s.metadata.fromCache) throw Error("unavailable");
+      c[k] = Object.fromEntries(s.docs.map(x => [x.id, x.data()]));
+    }));
+    return c;
+  },
   async luuThiDua(v) { const d = this.d("thidua", this.nguoi.uid); v ? await FB.setDoc(d, v) : await FB.deleteDoc(d); },
   async luuAnTD(tdAn) { await FB.setDoc(this.d("cauhinh", "chung"), { tdAn }, { merge: true }); },
   async hoi(d) {
