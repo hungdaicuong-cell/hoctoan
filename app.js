@@ -1051,10 +1051,10 @@ const tepExcel = s => { const m = new Uint16Array(s.length + 1); m[0] = 0xFEFF; 
 /* Bảng cho Excel: ô bắt đầu bằng = + - @ thêm dấu nháy để Excel không coi là công thức */
 function bangHS(c) {
   const o = v => { let t = String(v ?? "").replace(/[\r\n\t]+/g, " "); if (/^\s*[=+\-@]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; }, ng = t => t ? ngayVN(t) : "";
-  const h = Object.entries(c.users).map(([id, u]) => { const t = c.tiendo[id] || {}, b = Object.values(t.bai || {}), lam = b.reduce((s, k) => s + (k && k.lam || 0), 0), dung = b.reduce((s, k) => s + (k && k.dung || 0), 0);
-    return [(c.lop[u.lop] || {}).ten || "", u.lop, u.ten, u.email, u.cho ? "Chờ duyệt" : u.khoa ? "Đã khóa" : hetHan(u.han) ? "Hết hạn" : "Đang học", u.han ? ng(u.han) : "Không giới hạn", ng(u.tao), lam, lam ? pt(dung, lam) : "", ng(t.cap)]; })
+  const h = Object.entries(c.users).map(([id, u]) => { const t = c.tiendo[id] || {}, b = Object.values(t.bai || {}), lam = b.reduce((s, k) => s + (k && k.lam || 0), 0), dung = b.reduce((s, k) => s + (k && k.dung || 0), 0), ks = layKS(t.bai || {});
+    return [(c.lop[u.lop] || {}).ten || "", u.lop, u.ten, u.email, u.cho ? "Chờ duyệt" : u.khoa ? "Đã khóa" : hetHan(u.han) ? "Hết hạn" : "Đang học", u.han ? ng(u.han) : "Không giới hạn", ng(u.tao), lam, lam ? pt(dung, lam) : "", Object.keys(t.de || {}).length, ks ? pt(ks.d, ks.n) : "", ng(t.cap)]; })
     .sort((a, b) => String(a[1]).localeCompare(String(b[1])) || String(a[2]).localeCompare(String(b[2]), "vi"));
-  return [["Lớp", "Mã lớp", "Họ tên", "Gmail", "Trạng thái", "Hạn sử dụng", "Ngày đăng ký", "Số câu đã làm", "Tỉ lệ đúng (%)", "Học gần nhất"], ...h].map(d => d.map(o).join("\t")).join("\r\n");
+  return [["Lớp", "Mã lớp", "Họ tên", "Gmail", "Trạng thái", "Hạn sử dụng", "Ngày đăng ký", "Số câu luyện tập", "Luyện tập đúng (%)", "Số đề đã làm", "Kiểm tra trình độ đúng (%)", "Học gần nhất"], ...h].map(d => d.map(o).join("\t")).join("\r\n");
 }
 const LAM_SL = {
   async saoLuu(v) {
