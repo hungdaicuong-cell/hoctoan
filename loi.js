@@ -34,6 +34,8 @@ function md(s) {
 }
 
 const KHOI = ["Toán 10", "Toán 11", "Toán 12", "Ôn thi HSA"];
+/* câu đã sửa chữ thì giữ mã cũ, để không mất kết quả của học sinh */
+const MA_CU = {"t11-xu-the-trung-tam-ghep-nhom~exkdwv":"t11-xu-the-trung-tam-ghep-nhom~c7uxpy","t11-pt-bpt-mu-logarit~1h9f30v":"t11-pt-bpt-mu-logarit~5c8zha","t11-pt-bpt-mu-logarit~exrxn5":"t11-pt-bpt-mu-logarit~15jei2o","t12-nguyen-ham~lsc8j":"t12-nguyen-ham~11qs3pe","t12-nguyen-ham~1mre2dv":"t12-nguyen-ham~160lwv6"};
 const bam = s => { let h = 5381; for (const c of s) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
 const chuoiDS = s => s.toUpperCase().replace(/D/g, "Đ").replace(/[^ĐS]/g, "");
 
@@ -62,6 +64,7 @@ function docBai(txt) {
     if (c.loai === "DS") { q.da = chuoiDS(c.da); if (q.da.length !== 4) bao("@dapan phải gồm 4 chữ Đ hoặc S, ví dụ ĐSĐS."); }
     if (c.loai === "TLN" && !c.da.split("|").every(t => so(t) !== null)) bao("@dapan phải là số, ví dụ 3,5 hoặc 0,25|1/4.");
     q.id = b.id + "~" + bam(q.de + q.y.join("|"));
+    q.id = MA_CU[q.id] || q.id;
     if (c.hinh) q.de += "\n\n[[" + c.hinh + "]]"; /* hình không tính vào mã câu, nên thêm hình không làm mất kết quả cũ */
     b.cau.push(q);
   };
