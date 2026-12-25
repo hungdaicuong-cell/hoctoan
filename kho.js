@@ -20,6 +20,7 @@ const tienDoMoi = lop => ({ lop, bai: {}, sai: [], ngay: [], cap: 0, de: {} });
 const nhatHoi = (td, uid, ten) => [...Object.values(td.bai || {}), ...Object.values(td.de || {})].flatMap(k => Object.entries(k && k.hoi || {}).map(([m, h]) => ({ uid, ten: String(h.n || ten || "Học sinh"), lop: td.lop || "", k: m, t: String(h.t || ""), l: +h.l || 0 })));
 /* Xóa mọi thứ app ghi trên máy này về một em */
 const xoaTrenMay = uid => { try { Object.keys(localStorage).filter(k => k.startsWith("hthung.") && k.split(".").includes(uid)).forEach(k => localStorage.removeItem(k)); } catch (e) { } for (const k of Object.keys(nho.tam)) if (k.split(".").includes(uid)) delete nho.tam[k]; };
+const CAU_MAU_SAI = i => { const b = layBai("t11-ptlg"); return b ? b.cau.slice(i, i + 3).map(c => c.id) : []; };
 const KhoThu = {
   nguoi: null,
   async mo(cb) { this.nguoi = nho.doc("thu.nguoi", null); cb(this.nguoi); this.cb = cb; },
@@ -47,7 +48,11 @@ const KhoThu = {
     const nay = Date.now(), n = 864e5;
     const mau = ma === "TOAN11A1" ? [["Học sinh mẫu 1", 5, 30, 26, 0], ["Học sinh mẫu 2", 3, 18, 11, 1], ["Học sinh mẫu 3", 1, 6, 2, 6], ["Học sinh mẫu 4", 0, 0, 0, null]] : [];
     const khoa = nho.doc("thu.khoa", {}), daXoa = nho.doc("thu.xoa", []);
-    return mau.map((m, i) => ({ uid: "m" + i, ten: m[0], email: `mau${i + 1}@vidu`, khoa: !!khoa["m" + i], han: nho.doc("thu.han", { m0: themNam(0), m1: nay - 3 * n })["m" + i] || 0, bai: i < 3 ? { gb: { lam: 0, dung: 0, tot: 0, lan: 0, ...(i < 2 ? { ks: { l: 11, c: 3, m: "cb", t: nay - 5 * n, tu: nay - 5 * n, d: 11 - 5 * i, n: 15, kq: { "10.5": [i ? 0 : 2, 2], "10.2": [1 - i, 1], "10.7": [1, 1], "11.0": [2 - i, 4], "11.1": [i ? 1 : 3, 3], "11.2": [i ? 2 : 3, 4] }, ch: [], x: { "t11-ptlg": [80, 1] }, lt: [{ b: ["t11-ptlg", "t11-csc"] }], cu: [] } } : {}), gb: i < 2 ? { g1: { l: nay - n, d: 13 - 5 * i, m: 15, n: 1 } } : {} }, "t11-ptlg": { lam: 9, dung: 3 + i }, "t11-csc": { lam: 8, dung: i ? 3 : 7 } } : {}, soBai: m[1], lam: m[2], dung: m[3], cuoi: m[4] === null ? 0 : nay - m[4] * n, de: i === 0 ? [{ id: "hsa01", tot: 38, lan: 1 }, { id: "hk11-1-1", tot: 8.25, lan: 2 }] : i === 1 ? [{ id: "hk11-1-1", tot: 6.5, lan: 1 }] : [] })).filter(x => !daXoa.includes(x.uid));
+    return mau.map((m, i) => ({ uid: "m" + i, ten: m[0], email: `mau${i + 1}@vidu`, khoa: !!khoa["m" + i], han: nho.doc("thu.han", { m0: themNam(0), m1: nay - 3 * n })["m" + i] || 0, bai: i < 3 ? { gb: { lam: 0, dung: 0, tot: 0, lan: 0, ...(i < 2 ? { ks: { l: 11, c: 3, m: "cb", t: nay - 5 * n, tu: nay - 5 * n, d: 11 - 5 * i, n: 15, kq: { "10.5": [i ? 0 : 2, 2], "10.2": [1 - i, 1], "10.7": [1, 1], "11.0": [2 - i, 4], "11.1": [i ? 1 : 3, 3], "11.2": [i ? 2 : 3, 4] }, ch: [], x: { "t11-ptlg": [80, 1] }, lt: [{ b: ["t11-ptlg", "t11-csc"] }], cu: [] } } : {}), gb: i < 2 ? { g1: { l: nay - n, d: 13 - 5 * i, m: 15, n: 1 } } : {} }, "t11-ptlg": { lam: 9, dung: 3 + i, luc: nay - (i + 1) * n }, "t11-csc": { lam: 8, dung: i ? 3 : 7, luc: nay - i * n } } : {}, soBai: m[1], lam: m[2], dung: m[3], cuoi: m[4] === null ? 0 : nay - m[4] * n, de: i === 0 ? [{ id: "hsa01", tot: 38, lan: 1 }, { id: "hk11-1-1", tot: 8.25, lan: 2 }] : i === 1 ? [{ id: "hk11-1-1", tot: 6.5, lan: 1 }] : [] })).filter(x => !daXoa.includes(x.uid)).map((x, i) => {
+      x.ngay = i < 3 ? [i, i + 1, i + 3].map(k => homNay(new Date(nay - k * n))) : []; x.sai = i < 3 ? CAU_MAU_SAI(i) : [];
+      if (i < 3) { x.bai.gb.td = { ng: Object.fromEntries(x.ngay.map((h, k) => [h, { c: 17 - 5 * k, p: 0 }])) }; x.de.forEach((d, k) => { d.cuoi = nay - (i + k) * n; }); }
+      return x;
+    });
   },
   async khoa(uid, v) { const k = nho.doc("thu.khoa", {}); k[uid] = v; nho.ghi("thu.khoa", k); },
   async noiDung() { return nho.doc("thu.nd", { bai: {}, video: {}, an: [] }); },
@@ -133,7 +138,7 @@ const KhoFB = {
     const td = Object.fromEntries(t.docs.map(x => [x.id, x.data()]));
     return u.docs.map(x => {
       const h = x.data(), b = Object.values((td[x.id] || {}).bai || {});
-      return { uid: x.id, ten: h.ten, email: h.email, khoa: h.khoa, cho: !!h.cho, han: h.han || 0, bai: (td[x.id] || {}).bai || {}, soBai: b.filter(k => k.lam).length, lam: b.reduce((s, k) => s + (k.lam || 0), 0), dung: b.reduce((s, k) => s + (k.dung || 0), 0), cuoi: (td[x.id] || {}).cap || 0, de: Object.entries((td[x.id] || {}).de || {}).map(([id, d]) => ({ id, ...d })) };
+      return { uid: x.id, ten: h.ten, email: h.email, khoa: h.khoa, cho: !!h.cho, han: h.han || 0, bai: (td[x.id] || {}).bai || {}, soBai: b.filter(k => k.lam).length, lam: b.reduce((s, k) => s + (k.lam || 0), 0), dung: b.reduce((s, k) => s + (k.dung || 0), 0), cuoi: (td[x.id] || {}).cap || 0, sai: (td[x.id] || {}).sai || [], ngay: (td[x.id] || {}).ngay || [], de: Object.entries((td[x.id] || {}).de || {}).map(([id, d]) => ({ id, ...d })) };
     });
   },
   async khoa(uid, v) { await FB.updateDoc(this.d("users", uid), { khoa: v }); },

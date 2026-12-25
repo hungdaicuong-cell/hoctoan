@@ -180,3 +180,6 @@ fieldset.o{border:0;padding:0;margin:0 0 16px}fieldset.o legend{font-weight:600;
 .viec-can{padding-left:24px;margin:6px 0 20px}.viec-can li{margin:0;padding:8px 0;border-bottom:1px solid var(--ke)}.viec-can li::marker{font-weight:800;color:var(--xanh)}.viec-can span{display:block;color:var(--mo);font-size:15px}
 
 .lk{color:var(--mo);text-decoration:underline;text-underline-offset:3px;font-size:14px;padding:10px;min-height:44px;display:inline-flex;align-items:center}.lk.do{color:var(--do)}.chan{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin:14px 0 0}
+
+.dong button.em{flex:1;min-width:0;text-align:left;padding:4px 0;color:var(--chu);font-weight:400;min-height:44px}.dong button.em b,.dong button.em .mo{display:block}.dong>b,.dong>span{flex:none}.ngay-hs{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 0;padding:8px 12px;background:var(--nhat);border-radius:10px;font-size:16px}.ngay-hs span{font-weight:400;font-size:14px}
+.cau-hs{overflow-x:auto;padding-bottom:12px}
