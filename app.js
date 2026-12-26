@@ -73,6 +73,8 @@ const lui = t => `<button class="lui" data-a="lui">‹ ${t}</button>`;
 /* ---------- Các màn hình ---------- */
 const trongZalo = () => /Zalo|FBAN|FBAV|FB_IAB|Instagram|Messenger|; wv\)/i.test(navigator.userAgent);
 /* Lý thuyết chia theo phần: "## Phần 1. Tên (ví dụ 1, 2)" thì ví dụ hiện ngay dưới phần đó */
+/* Ví dụ đã nằm trong lý thuyết thì không lặp lại ở thẻ riêng. Bài nào còn ví dụ chưa gắn vào phần nào thì vẫn có thẻ Ví dụ, chỉ gồm các ví dụ đó */
+const vdLe = b => { const co = new Set([...String(b.lythuyet || "").matchAll(/^## .+? \(ví dụ ([\d, ]+)\)$/gm)].flatMap(m => m[1].split(",").map(x => +x - 1))); return b.vidu.map((v, i) => [v, i]).filter(([, i]) => !co.has(i)); };
 const theVD = (v, i) => `<div class="the oly vd"><h3>Ví dụ ${i + 1}</h3>${md(v.de)}<details><summary>Xem lời giải</summary>${md(v.giai)}</details></div>`;
 const lyThuyet = b => b.lythuyet.split(/^(?=## )/m).map(p => {
   const m = p.match(/^## (.+?)(?: \(ví dụ ([\d, ]+)\))?\n([\s\S]*)$/); if (!m) return md(p);
@@ -106,7 +108,7 @@ const MAN = {
     const ten = (S.hoSo ? S.hoSo.ten : S.nguoi.ten).trim().split(/\s+/).pop(), n = chuoiNgay();
     const loi = S.nguoi.gv ? "Thầy xem app đúng như học sinh thấy." : n > 1 ? `Em đã học ${n} ngày liên tiếp.` : S.td.ngay.length ? "Hôm nay làm một bài nhé." : "Chọn một bài để bắt đầu.", nhacHan = !S.nguoi.gv && S.hoSo.han && conNgay(S.hoSo.han) <= 15 ? `<div class="luuy">Tài khoản của em còn ${conNgay(S.hoSo.han)} ngày. Em nhắn thầy để gia hạn.</div>` : "";
     return khung(`<div class="chao"><img src="logo-nho.png" alt="" width="56" height="56"><div><h1>${S.nguoi.gv ? thoat(APP) : "Chào " + thoat(ten)}</h1><p>${loi}</p></div></div><div class="khoi">${KHOI.map(k => `<button data-a="khoi" data-v="${k}" aria-pressed="${k === S.khoi}">${k.replace("Ôn thi ", "")}</button>`).join("")}</div>`,
-      nhacHan + veKS("tren") + veHomNay() + veKS("duoi") + veThiDua() + `<div class="tab" role="tablist">${(S.khoi === "Ôn thi HSA" ? [["cd", "Chuyên đề"], ["de", "Đề luyện"]] : [["bai", "Bài học"], ["1", "Học kì 1"], ["2", "Học kì 2"]]).map(([k, t]) => `<button role="tab" data-a="${S.khoi === "Ôn thi HSA" ? "tabhsa" : "tabhk"}" data-v="${k}" aria-selected="${k === (S.khoi === "Ôn thi HSA" ? S.hsa : S.hk)}">${t}</button>`).join("")}</div>` + (S.khoi === "Ôn thi HSA" && S.hsa === "de" ? dsDe() : S.khoi !== "Ôn thi HSA" && S.hk !== "bai" ? dsHK(S.khoi, S.hk) : ch.map((c, ci) => {
+      nhacHan + veGSDau() + veKS("tren") + veHomNay() + veKS("duoi") + veThiDua() + `<div class="tab" role="tablist">${(S.khoi === "Ôn thi HSA" ? [["cd", "Chuyên đề"], ["de", "Đề luyện"]] : [["bai", "Bài học"], ["1", "Học kì 1"], ["2", "Học kì 2"]]).map(([k, t]) => `<button role="tab" data-a="${S.khoi === "Ôn thi HSA" ? "tabhsa" : "tabhk"}" data-v="${k}" aria-selected="${k === (S.khoi === "Ôn thi HSA" ? S.hsa : S.hk)}">${t}</button>`).join("")}</div>` + (S.khoi === "Ôn thi HSA" && S.hsa === "de" ? dsDe() : S.khoi !== "Ôn thi HSA" && S.hk !== "bai" ? dsHK(S.khoi, S.hk) : ch.map((c, ci) => {
         const trong = ds.filter(b => b.chuong === c), khoa = S.khoi + c, mo = S.mo[khoa] ?? (ci === chMo);
         return `<h2 class="chuong"><button data-a="chuong" data-v="${thoat(khoa)}" aria-expanded="${mo}"><span>${thoat(c)}</span><small>${trong.length} bài</small></button></h2>` + (mo ? `<div class="trong-chuong">` + trong.map(b => {
           const k = S.td.bai[b.id], p = k && b.cau.length ? Math.min(100, pt(k.tot, b.cau.length)) : 0;
@@ -117,11 +119,11 @@ const MAN = {
   },
   bai() {
     const b = layBai(S.man.id); if (!b) return MAN.hoc();
-    const t = S.man.tab || "lt", tabs = [["lt", "Lý thuyết"], ["vd", "Ví dụ"], ["video", "Video"]].filter(([k]) => k === "lt" ? b.lythuyet : k === "vd" ? b.vidu.length : b.video.length);
+    const t = S.man.tab || "lt", tabs = [["lt", vdLe(b).length < b.vidu.length ? "Lý thuyết và ví dụ" : "Lý thuyết"], ["vd", "Ví dụ"], ["video", "Video"]].filter(([k]) => k === "lt" ? b.lythuyet : k === "vd" ? vdLe(b).length : b.lythuyet || b.video.length);
     const than = {
       lt: () => lyThuyet(b),
-      vd: () => b.vidu.map(theVD).join(""),
-      video: () => b.video.map((v, i) => DUNG_THU ? `<p><a class="nut phu rong" href="https://www.youtube.com/watch?v=${maYT(v)}" target="_blank" rel="noopener">Mở video ${i + 1} trên YouTube</a></p>` : `<iframe class="video" src="https://www.youtube-nocookie.com/embed/${maYT(v)}?rel=0" title="Video ${i + 1}" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe><p><a class="mo" href="https://www.youtube.com/watch?v=${maYT(v)}" target="_blank" rel="noopener">Không xem được? Mở trên YouTube</a></p>`).join("")
+      vd: () => vdLe(b).map(([v, i]) => theVD(v, i)).join(""),
+      video: () => !b.video.length ? `<div class="trong"><h2>Chưa có video</h2><p>${S.nguoi.gv ? "Quay xong, thầy dán link YouTube là học sinh xem được ngay." : "Thầy đang quay video bài này. Em đọc lý thuyết và làm ví dụ trước nhé."}</p>${S.nguoi.gv ? `<button class="nut" data-a="suand" data-v="${thoat(b.id)}">Gắn video</button>` : ""}</div>` : b.video.map((v, i) => DUNG_THU ? `<p><a class="nut phu rong" href="https://www.youtube.com/watch?v=${maYT(v)}" target="_blank" rel="noopener">Mở video ${i + 1} trên YouTube</a></p>` : `<iframe class="video" src="https://www.youtube-nocookie.com/embed/${maYT(v)}?rel=0" title="Video ${i + 1}" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe><p><a class="mo" href="https://www.youtube.com/watch?v=${maYT(v)}" target="_blank" rel="noopener">Không xem được? Mở trên YouTube</a></p>`).join("")
     };
     const tt = tabs.some(x => x[0] === t) ? t : (tabs[0] || [])[0];
     return khung(`${lui("Danh sách bài")}<h1>${thoat(b.ten)}</h1><p class="nho">${thoat(b.khoi)}, ${thoat(b.chuong)}</p>`,
@@ -277,15 +279,18 @@ function traLoi() {
 }
 
 /* ---------- Gia sư AI ---------- */
+/* Hỏi từ trang đầu: không gắn với bài nào. Bài tập em tự đưa vào coi như em chưa trả lời, để gia sư gợi ý chứ không giải hộ */
+const GS_CHUNG = () => ({ id: "chung", ten: "Hỏi chung", khoi: S.khoi, lythuyet: "Học sinh hỏi từ trang đầu của app, không kèm bài học hay câu hỏi nào. Trạng thái: bài tập nào học sinh tự đưa vào đều là bài học sinh CHƯA trả lời, chỉ gợi ý từng bước." });
+const veGSDau = () => CO_GIA_SU ? `<button class="gs-dau" data-a="moGS" data-v="chung"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/><path d="M8.5 9h7M8.5 12h4.5"/></svg><span><b>Hỏi gia sư AI</b><small>Vướng công thức hay bài tập nào, em hỏi ngay ở đây</small></span><i aria-hidden="true">›</i></button>` : "";
 function moGS(idBai) {
   const de = S.man.ten === "xemcau" && layDe(S.man.id), L = de ? { ds: de.cau, i: S.man.i, kq: { [S.man.i]: { dung: ketQua(de.id).dung[S.man.i], tl: ketQua(de.id).tl[S.man.i] || "bỏ trống" } } } : S.man.ten === "lam" && S.lt;
-  const q = L && L.ds[L.i], b = de ? { id: de.id, ten: de.ten, khoi: de.khoi, lythuyet: "" } : layBai(q ? q.id.split("~")[0] : idBai);
+  const q = L && L.ds[L.i], b = de ? { id: de.id, ten: de.ten, khoi: de.khoi, lythuyet: "" } : idBai === "chung" && !q ? GS_CHUNG() : layBai(q ? q.id.split("~")[0] : idBai);
   const khoa = de ? de.id + "." + S.man.i : q ? q.id : b.id;
   if (!S.gs || S.gs.khoa !== khoa) S.gs = { khoa, tin: [] };
   const r = L && L.kq[L.i]; S.gs.hoi = r && !S.nguoi.gv ? de && de.hsa ? khoa.replace(".", "#") : q.id : ""; S.gs.loi = false;
   S.gs.bai = { ten: b.ten, khoi: b.khoi, lythuyet: q ? "" : b.lythuyet.slice(0, 3000) };
   S.gs.cau = q ? { loai: q.loai, de: (q.chung ? q.chung + "\n" : "") + q.de, y: q.y, dapan: q.da, giai: q.giai, daTraLoi: !!r, traLoi: r ? r.tl : "" } : null;
-  S.gs.goiY = q ? (r ? ["Giải thích lời giải chi tiết hơn", ...(r.dung ? [] : ["Em sai ở đâu?"]), "Cho em một câu tương tự"] : ["Gợi ý bước đầu tiên", "Câu này dùng công thức nào?"]) : ["Tóm tắt bài này thật dễ hiểu", "Cho em một ví dụ khác", "Lỗi nào hay gặp?"];
+  S.gs.goiY = q ? (r ? ["Giải thích lời giải chi tiết hơn", ...(r.dung ? [] : ["Em sai ở đâu?"]), "Cho em một câu tương tự"] : ["Gợi ý bước đầu tiên", "Câu này dùng công thức nào?"]) : b.id === "chung" ? ["Em chưa hiểu một công thức", "Gợi ý giúp em một bài tập", "Học Toán thế nào cho nhớ lâu?"] : ["Tóm tắt bài này thật dễ hiểu", "Cho em một ví dụ khác", "Lỗi nào hay gặp?"];
   veGS();
 }
 function veGS(cho) {
@@ -294,7 +299,7 @@ function veGS(cho) {
 <div class="chat">${g.tin.map(t => `<div class="tin ${t.vai === "em" ? "em" : "ai"}">${md(t.chu)}</div>`).join("") || '<p class="mo" style="padding:14px 0">Em đang mắc ở đâu? Chọn một câu dưới đây hoặc tự viết.</p>'}${cho ? '<div class="tin ai">Đang suy nghĩ…</div>' : ""}</div>
 <div class="goiy">${g.goiY.map(t => `<button data-a="goiy" data-v="${thoat(t)}" ${cho ? "disabled" : ""}>${thoat(t)}</button>`).join("")}</div>
 ${!cho && g.hoi && !layHoi(g.hoi) && (g.loi || g.tin.some(t => t.vai === "ai")) ? `<div class="hang gsnut"><button class="nut phu" data-a="dong">Em hiểu rồi</button><button class="nut phu" data-a="gsThay">Vẫn chưa hiểu, gửi thầy</button></div>` : ""}
-<div class="soan"><textarea id="gs-o" maxlength="600" aria-label="Câu hỏi của em" placeholder="Viết câu hỏi…">${thoat(cu)}</textarea><button class="nut" data-a="gui" ${cho ? "disabled" : ""}>Gửi</button></div></div></div>`;
+<div class="soan"><textarea id="gs-o" maxlength="600" aria-label="Câu hỏi của em" placeholder="${g.khoa === "chung" ? "Câu hỏi của em, ví dụ x^2 = 4" : "Viết câu hỏi…"}">${thoat(cu)}</textarea><button class="nut" data-a="gui" ${cho ? "disabled" : ""}>Gửi</button></div></div></div>`;
   const c = $(".chat"); c.scrollTop = c.scrollHeight;
 }
 async function guiGS(chu) {
@@ -344,7 +349,7 @@ async function vaoApp(u) {
 /* ---------- Hướng dẫn trong app ---------- */
 const HD_HS = `**1. Học một bài mới**
 - Ở mục Học, chọn khối, bấm vào chương rồi chọn bài.
-- Đọc Lý thuyết, xem Ví dụ (tự làm trước khi bấm Xem lời giải), xem Video nếu có.
+- Đọc Lý thuyết và làm ví dụ ngay dưới mỗi phần (tự làm trước khi bấm Xem lời giải), xem Video nếu có.${CO_GIA_SU ? "\n- Vướng chỗ nào thì bấm Hỏi gia sư AI, có ngay ở trang đầu và trong từng bài. Gia sư gợi ý để em tự làm, mỗi ngày em hỏi được 15 lượt." : ""}
 - Bấm Luyện để làm bài tập. Trả lời xong từng câu là thấy ngay đúng sai và lời giải.
 
 **2. Cách trả lời ba dạng câu hỏi**
