@@ -33,7 +33,7 @@ function md(s) {
   return '<div class="md">' + ra.replace(/\u0001(\d+)\u0002/g, (m, i) => kho[+i]) + "</div>";
 }
 
-const KHOI = ["Toán 10", "Toán 11", "Toán 12", "Ôn thi HSA"];
+const KHOI = ["Toán 10", "Toán 11", "Toán 12", "Ôn thi HSA", "Ôn thi TSA", "Ôn thi THPT"];
 /* câu đã sửa chữ thì giữ mã cũ, để không mất kết quả của học sinh */
 const MA_CU = {"t11-xu-the-trung-tam-ghep-nhom~exkdwv":"t11-xu-the-trung-tam-ghep-nhom~c7uxpy","t11-pt-bpt-mu-logarit~1h9f30v":"t11-pt-bpt-mu-logarit~5c8zha","t11-pt-bpt-mu-logarit~exrxn5":"t11-pt-bpt-mu-logarit~15jei2o","t12-nguyen-ham~lsc8j":"t12-nguyen-ham~11qs3pe","t12-nguyen-ham~1mre2dv":"t12-nguyen-ham~160lwv6"};
 const bam = s => { let h = 5381; for (const c of s) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
@@ -122,6 +122,7 @@ function so(t) {
 function cham(q, tl) {
   if (q.loai === "TN") return q.da.split("|").includes(tl);
   if (q.loai === "DS") return tl === q.da;
+  if (q.loai === "CN" || q.loai === "KT") return tl === q.da;
   const x = so(tl);
   return x !== null && q.da.split("|").some(d => Math.abs(so(d) - x) < 1e-9);
 }
