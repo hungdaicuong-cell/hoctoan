@@ -1,7 +1,7 @@
 /* Giao diện app. Không cần sửa file này. */
 "use strict";
 const $ = s => document.querySelector(s);
-const S = { nguoi: null, hoSo: null, td: null, nd: { bai: {}, video: {}, an: [] }, bai: [], khoi: nho.doc("khoi", null), man: { ten: "hoc" }, lt: null, nhap: {}, mo: {}, thi: null, hsa: "cd", hk: "bai", tl: {}, hoi: null, giao: [] };
+const S = { nguoi: null, hoSo: null, td: null, nd: { bai: {}, video: {}, an: [] }, bai: [], khoi: nho.doc("khoi", null), man: { ten: "hoc" }, lt: null, nhap: {}, mo: {}, thi: null, hsa: "cd", hk: "bai", gsAnh: DUNG_THU || !!nho.doc("gsanh", 0), tl: {}, hoi: null, giao: [] };
 const APP = CH.tenApp || "Học toán";
 const pt = (a, b) => b ? Math.round(a / b * 100) : 0;
 
@@ -285,7 +285,7 @@ function traLoi() {
 /* ---------- Gia sư AI ---------- */
 /* Hỏi từ trang đầu: không gắn với bài nào. Bài tập em tự đưa vào coi như em chưa trả lời, để gia sư gợi ý chứ không giải hộ */
 const GS_CHUNG = () => ({ id: "chung", ten: "Hỏi chung", khoi: S.khoi, lythuyet: "Học sinh hỏi từ trang đầu của app, không kèm bài học hay câu hỏi nào. Trạng thái: bài tập nào học sinh tự đưa vào đều là bài học sinh CHƯA trả lời, chỉ gợi ý từng bước." });
-const veGSDau = () => CO_GIA_SU ? `<button class="gs-dau" data-a="moGS" data-v="chung"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/><path d="M8.5 9h7M8.5 12h4.5"/></svg><span><b>Hỏi gia sư AI</b><small>Vướng công thức hay bài tập nào, em hỏi ngay ở đây</small></span><i aria-hidden="true">›</i></button>` : "";
+const veGSDau = () => CO_GIA_SU ? `<button class="gs-dau" data-a="moGS" data-v="chung"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-4 4v-4H4z"/><path d="M8.5 9h7M8.5 12h4.5"/></svg><span><b>Hỏi gia sư AI</b><small>${S.gsAnh ? "Chụp bài hoặc gõ câu hỏi, em hỏi ngay ở đây" : "Vướng công thức hay bài tập nào, em hỏi ngay ở đây"}</small></span><i aria-hidden="true">›</i></button>` : "";
 function moGS(idBai) {
   const de = S.man.ten === "xemcau" && layDe(S.man.id), L = de ? { ds: de.cau, i: S.man.i, kq: { [S.man.i]: { dung: ketQua(de.id).dung[S.man.i], tl: ketQua(de.id).tl[S.man.i] || "bỏ trống" } } } : S.man.ten === "lam" && S.lt;
   const q = L && L.ds[L.i], b = de ? { id: de.id, ten: de.ten, khoi: de.khoi, lythuyet: "" } : idBai === "chung" && !q ? GS_CHUNG() : layBai(q ? q.id.split("~")[0] : idBai);
@@ -296,21 +296,39 @@ function moGS(idBai) {
   S.gs.cau = q ? { loai: q.loai, de: (q.chung ? q.chung + "\n" : "") + q.de, y: q.y, dapan: daChu(q, q.da), giai: q.giai, daTraLoi: !!r, traLoi: r ? daChu(q, r.tl) : "" } : null;
   S.gs.goiY = q ? (r ? ["Giải thích lời giải chi tiết hơn", ...(r.dung ? [] : ["Em sai ở đâu?"]), "Cho em một câu tương tự"] : ["Gợi ý bước đầu tiên", "Câu này dùng công thức nào?"]) : b.id === "chung" ? ["Em chưa hiểu một công thức", "Gợi ý giúp em một bài tập", "Học Toán thế nào cho nhớ lâu?"] : ["Tóm tắt bài này thật dễ hiểu", "Cho em một ví dụ khác", "Lỗi nào hay gặp?"];
   veGS();
+  if (!S.gsAnh) Kho.coAnh().then(k => { if (!k) return; S.gsAnh = true; nho.ghi("gsanh", 1); if ($("#gs-o") && !S.gs.cho) veGS(); });
+}
+/* Thu nhỏ ảnh ngay trên máy: gửi nhanh, đỡ tốn, và bỏ luôn vị trí chụp ghi kèm trong ảnh */
+async function nhoAnh(tep) {
+  const url = URL.createObjectURL(tep), a = new Image();
+  try { await new Promise((ok, no) => { a.onload = ok; a.onerror = () => no(Error("anh")); a.src = url; }); } finally { URL.revokeObjectURL(url); }
+  let canh = 1500, ra = "";
+  for (const chat of [.82, .7, .6]) {
+    const k = Math.min(1, canh / Math.max(a.naturalWidth, a.naturalHeight)), c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(a.naturalWidth * k)); c.height = Math.max(1, Math.round(a.naturalHeight * k));
+    const v = c.getContext("2d"); v.fillStyle = "#fff"; v.fillRect(0, 0, c.width, c.height); v.drawImage(a, 0, 0, c.width, c.height);
+    ra = c.toDataURL("image/jpeg", chat); if (ra.length < 1200000) break; canh = 1200;
+  }
+  return ra;
+}
+async function nhanAnh(o) {
+  const tep = o.files && o.files[0], g = S.gs; o.value = ""; if (!tep || !g || g.cho) return;
+  try { g.anh = await nhoAnh(tep); if (S.gs === g && $("#gs-o")) veGS(); } catch (e) { bao("Không mở được ảnh này. Em chụp lại hoặc chọn ảnh khác nhé."); }
 }
 function veGS(cho) {
   const g = S.gs, cu = $("#gs-o") ? $("#gs-o").value : "";
   $("#phu").innerHTML = `<div class="nenmo"><div class="tam" role="dialog" aria-modal="true" aria-label="Gia sư AI"><div class="dau"><h2>Gia sư AI</h2><button data-a="dong" style="padding:0 10px;font-weight:600">Đóng</button></div><p class="mo">Đây là máy, không phải người, và có thể sai. Thầy có thể xem lại câu hỏi. Đừng gửi thông tin riêng tư.</p>
-<div class="chat">${g.tin.map(t => `<div class="tin ${t.vai === "em" ? "em" : "ai"}">${md(t.chu)}</div>`).join("") || '<p class="mo" style="padding:14px 0">Em đang mắc ở đâu? Chọn một câu dưới đây hoặc tự viết.</p>'}${cho ? '<div class="tin ai">Đang suy nghĩ…</div>' : ""}</div>
-<div class="goiy">${g.goiY.map(t => `<button data-a="goiy" data-v="${thoat(t)}" ${cho ? "disabled" : ""}>${thoat(t)}</button>`).join("")}</div>
+<div class="chat">${g.tin.map(t => `<div class="tin ${t.vai === "em" ? "em" : "ai"}">${t.anh ? `<img src="${t.anh}" alt="Ảnh bài em đã gửi">` : ""}${md(t.chu)}</div>`).join("") || '<p class="mo" style="padding:14px 0">Em đang mắc ở đâu? Chọn một câu dưới đây hoặc tự viết.</p>'}${cho ? '<div class="tin ai">Đang suy nghĩ…</div>' : ""}</div>
+<div class="goiy">${(g.baiAnh && g.tin.some(t => t.vai === "ai") ? ["Gợi ý bước tiếp theo", "Em đã thử rồi, cho em xem lời giải"] : g.goiY).map(t => `<button data-a="goiy" data-v="${thoat(t)}" ${cho ? "disabled" : ""}>${thoat(t)}</button>`).join("")}</div>
 ${!cho && g.hoi && !layHoi(g.hoi) && (g.loi || g.tin.some(t => t.vai === "ai")) ? `<div class="hang gsnut"><button class="nut phu" data-a="dong">Em hiểu rồi</button><button class="nut phu" data-a="gsThay">Vẫn chưa hiểu, gửi thầy</button></div>` : ""}
-<div class="soan"><textarea id="gs-o" maxlength="600" aria-label="Câu hỏi của em" placeholder="${g.khoa === "chung" ? "Câu hỏi của em, ví dụ x^2 = 4" : "Viết câu hỏi…"}">${thoat(cu)}</textarea><button class="nut" data-a="gui" ${cho ? "disabled" : ""}>Gửi</button></div></div></div>`;
+${S.gsAnh ? g.anh ? `<div class="gsanh"><img src="${g.anh}" alt="Ảnh sắp gửi"><span class="mo">Em xem đề đã rõ và đủ chưa rồi bấm Gửi.</span><button data-a="boAnh" ${cho ? "disabled" : ""}>Bỏ ảnh</button></div>` : cho ? "" : `<div class="gschup"><label class="nut phu">Chụp bài<input type="file" accept="image/*" capture="environment" data-anh></label><label class="nut phu">Chọn ảnh<input type="file" accept="image/*" data-anh></label></div><p class="mo gsluuy">Chỉ chụp phần đề bài, không chụp mặt người hay giấy tờ. Mỗi ngày tối đa 5 ảnh.</p>` : ""}<div class="soan"><textarea id="gs-o" maxlength="600" aria-label="Câu hỏi của em" placeholder="${g.khoa === "chung" ? "Câu hỏi của em, ví dụ x^2 = 4" : "Viết câu hỏi…"}">${thoat(cu)}</textarea><button class="nut" data-a="gui" ${cho ? "disabled" : ""}>Gửi</button></div></div></div>`;
   const c = $(".chat"); c.scrollTop = c.scrollHeight;
 }
 async function guiGS(chu) {
-  chu = chu.trim(); const g = S.gs; if (!chu || g.cho) return;
-  g.cho = true; g.tin.push({ vai: "em", chu }); if ($("#gs-o")) $("#gs-o").value = ""; veGS(true);
-  try { g.tin.push({ vai: "ai", chu: await Kho.hoi({ bai: g.bai, cau: g.cau, tin: g.tin.slice(-7) }) }); }
-  catch (e) { g.tin.pop(); g.loi = true; if (S.gs === g && $("#gs-o")) $("#gs-o").value = chu; bao(loiMang(e)); }
+  const g = S.gs; if (g.cho) return; const anh = g.anh; chu = chu.trim() || (anh ? "Gia sư giúp em bài trong ảnh này." : ""); if (!chu) return;
+  g.cho = true; g.anh = null; g.tin.push(anh ? { vai: "em", chu, anh } : { vai: "em", chu }); if ($("#gs-o")) $("#gs-o").value = ""; veGS(true);
+  try { g.tin.push({ vai: "ai", chu: await Kho.hoi({ bai: g.khoa === "chung" && (anh || g.baiAnh) ? { ...g.bai, lythuyet: "" } : g.bai, cau: g.cau, tin: g.tin.slice(-7).map(t => ({ vai: t.vai, chu: (t.anh && t !== g.tin.at(-1) ? "(em đã gửi ảnh bài) " : "") + t.chu })), ...(anh ? { anh: anh.split(",")[1] } : {}), ...(anh || g.baiAnh ? { baiAnh: true } : {}) }) }); if (anh) g.baiAnh = true; }
+  catch (e) { g.tin.pop(); g.anh = anh; g.loi = true; if (S.gs === g && $("#gs-o")) $("#gs-o").value = chu; bao(loiMang(e)); }
   g.cho = false; if (S.gs === g && $("#phu").innerHTML) veGS();
 }
 const dongPhu = () => { $("#phu").innerHTML = ""; S.xn = null; };
@@ -393,7 +411,8 @@ const HD_HS = `**1. Học một bài mới**
 **8. Hỏi gia sư AI**
 - Bấm Xin gợi ý khi đang làm, hoặc Em chưa hiểu câu này sau khi làm xong.
 - Gia sư là máy, có thể sai. Thấy khác lời giải thì hỏi thầy.
-- Mỗi ngày có số lượt giới hạn. Không gửi thông tin riêng tư.` : ""}`;
+- Bấm Chụp bài hoặc Chọn ảnh để gửi đề bài (nút hiện khi thầy đã bật). Em kiểm tra lại đề gia sư chép ra, làm theo gợi ý, rồi mới xem lời giải.
+- Mỗi ngày có số lượt giới hạn, trong đó tối đa 5 ảnh. Không gửi thông tin riêng tư.` : ""}`;
 const HD_GV = `**1. Tạo lớp**
 - Vào Lớp, điền tên và mã lớp. Gửi link app cùng mã lớp cho học sinh.
 
@@ -1207,7 +1226,7 @@ const LAM = {
     ve(); scrollTo(0, 0);
   },
   ...LAM_THI, ...LAM_KS, ...LAM_HOTRO, ...LAM_GIAO, ...LAM_TD, ...LAM_SL, ...LAM_XOA, ...LAM_HS,
-  moGS, dong: dongPhu, goiy: v => guiGS(v), gui: () => guiGS($("#gs-o").value),
+  moGS, dong: dongPhu, goiy: v => guiGS(v), gui: () => guiGS($("#gs-o").value), boAnh() { S.gs.anh = null; veGS(); },
   async dongy() { const f = S.xn; dongPhu(); try { await f(); } catch (e) { bao(loiMang(e)); } },
   async cai() { S.cai.prompt(); await S.cai.userChoice; S.cai = null; ve(); },
   xemlop(v) { di("lop", { ma: v, tl: S.lop.find(l => l.ma === v).ten }); taiHS(v); },
@@ -1253,6 +1272,7 @@ document.addEventListener("change", e => {
   if (g) { n[g] = e.target.value; if (g === "khoi" || g === "l") { n.v = ""; ve(); } }
   if (l) n.lop = e.target.checked ? [...n.lop, l] : n.lop.filter(x => x !== l);
 });
+document.addEventListener("change", e => { if (e.target.dataset.anh !== undefined) nhanAnh(e.target); });
 document.addEventListener("submit", async e => { e.preventDefault(); const n = e.target.querySelector("button:not([type=button])"); n.disabled = true; try { await NOP[e.target.dataset.f](e.target); } catch (x) { bao(loiMang(x)); } n.disabled = false; });
 document.addEventListener("input", e => { if (e.target.dataset.g === "ghi") S.nhapGiao.ghi = e.target.value; if (e.target.dataset.tl) (S.nhapTL = S.nhapTL || {})[e.target.dataset.tl] = e.target.value; if (e.target.id === "soan") S.nhap.soan = e.target.value; if (e.target.id === "tln") S.lt.tl = e.target.value; if (e.target.id === "thi-o") ghiTL(e.target.value.trim()); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") dongPhu(); if (e.key !== "Enter" || e.shiftKey || e.isComposing) return; if (e.target.id === "tln") traLoi(); if (e.target.id === "thi-o") LAM.thiDi(1); if (e.target.id === "gs-o") { e.preventDefault(); guiGS(e.target.value); } });

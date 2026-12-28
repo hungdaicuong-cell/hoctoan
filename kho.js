@@ -89,7 +89,8 @@ const KhoThu = {
   },
   async luuThiDua(v) { v ? nho.ghi("thu.td", v) : nho.xoa("thu.td"); },
   async luuAnTD(tdAn) { const n = await this.noiDung(); n.tdAn = tdAn; nho.ghi("thu.nd", n); },
-  async hoi() { await new Promise(r => setTimeout(r, 500)); return "Đây là bản dùng thử nên gia sư AI chưa được nối. Sau khi thầy cài đặt xong, gia sư sẽ **gợi ý từng bước** cho đúng câu em đang làm, có hiển thị công thức như $x^2-5x+6=(x-2)(x-3)$."; }
+  async coAnh() { return true; },
+  async hoi(d) { await new Promise(r => setTimeout(r, 500)); if (d && d.anh) return "Đây là bản dùng thử nên gia sư chưa đọc ảnh thật. Ở bản chính thức, gia sư sẽ **chép lại đề đọc được** để em kiểm tra, gợi ý bước đầu, rồi đưa lời giải khi em đã thử làm."; return "Đây là bản dùng thử nên gia sư AI chưa được nối. Sau khi thầy cài đặt xong, gia sư sẽ **gợi ý từng bước** cho đúng câu em đang làm, có hiển thị công thức như $x^2-5x+6=(x-2)(x-3)$."; }
 };
 
 /* ---------- Firebase ---------- */
@@ -180,6 +181,8 @@ const KhoFB = {
   },
   async luuThiDua(v) { const d = this.d("thidua", this.nguoi.uid); v ? await FB.setDoc(d, v) : await FB.deleteDoc(d); },
   async luuAnTD(tdAn) { await FB.setDoc(this.d("cauhinh", "chung"), { tdAn }, { merge: true }); },
+  /* Mã gia sư bản 2 mới nhận ảnh. Thầy dán mã mới xong thì nút chụp tự hiện */
+  async coAnh() { try { return /nhận ảnh/.test(await (await fetch(CH.linkGiaSu)).text()); } catch (e) { return false; } },
   async hoi(d) {
     const idToken = await this.auth.currentUser.getIdToken();
     const r = await fetch(CH.linkGiaSu, { method: "POST", body: JSON.stringify({ idToken, ...d }) });
