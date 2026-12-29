@@ -1,16 +1,13 @@
-/* Cho phép mở app khi mất mạng: luôn lấy bản mới nhất, mất mạng thì dùng bản đã lưu */
-const KHO = "hoctoan-v29";
+/* Mở app ngay từ bản đã lưu trên máy, tải bản mới ở phía sau. Mỗi lần ra bản mới phải đổi số ở KHO */
+const KHO = "hoctoan-v30";
 const TEP = ["./", "index.html", "chinh-sach.html", "style.css", "fonts.css", "katex.min.js", "config.js", "noidung.js", "onthi.js", "hocki.js", "cauthi.js", "hinh.js", "loi.js", "kho.js", "app.js", "firebase.js", "manifest.webmanifest", "icon-192.png", "logo.png", "logo-nho.png"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(KHO).then(c => c.addAll(TEP.map(t => new Request(t, { cache: "no-cache" }))))); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("hoctoan-") && x !== KHO).map(x => caches.delete(x)))).then(() => clients.claim())));
+const lay = (c, r) => fetch(r, { cache: "no-cache" }).then(t => { if (t.ok) c.put(r, t.clone()); return t; });
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith((async () => {
-    const c = await caches.open(KHO), cu = await c.match(e.request, { ignoreSearch: true });
-    /* no-cache: luôn hỏi máy chủ xem có bản mới, nếu không GitHub cho trình duyệt dùng bản cũ tới 10 phút */
-    const mang = fetch(e.request, { cache: "no-cache" }).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; });
-    if (!cu) return mang;
-    mang.catch(() => { });
-    return Promise.race([mang.catch(() => cu), new Promise(r => setTimeout(() => r(cu), 4000))]);
-  })());
+  const tra = caches.open(KHO).then(async c => [c, await c.match(e.request, { ignoreSearch: true })]);
+  e.respondWith(tra.then(([c, cu]) => cu || lay(c, e.request)));
+  /* Có sẵn thì trả ngay. Vài giây sau mới hỏi máy chủ để lần mở sau luôn có file mới nhất, không giành mạng lúc đang mở app */
+  e.waitUntil(tra.then(([c, cu]) => cu && new Promise(r => setTimeout(r, 6000)).then(() => lay(c, e.request))).catch(() => { }));
 });

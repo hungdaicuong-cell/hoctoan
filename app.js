@@ -350,13 +350,16 @@ async function vaoApp(u) {
   if (u) {
     $("#app").innerHTML = '<p class="cho">Đang mở bài học…</p>';
     try {
+      /* Gọi mọi thứ cùng lúc, không chờ lần lượt. Lỗi của từng phần chỉ báo khi thật sự cần đến phần đó */
+      const goi = f => { const p = f(); p.catch(() => { }); return p; };
+      S.tl = {}; S.hoi = null; S.giao = [];
+      const pTD = u.gv ? null : goi(() => Kho.tienDo()), pND = goi(() => Kho.noiDung()), pPhu = goi(() => u.gv ? taiCho() : Promise.all([taiTL(), taiGiao()]));
       if (!u.gv) { S.hoSo = await Kho.hoSo(); S.khoaTK = !!(S.hoSo && (S.hoSo.khoa || hetHan(S.hoSo.han))); }
       const may = nho.doc("td." + u.uid, null);
-      if (S.hoSo && !S.khoaTK) { const xa = await Kho.tienDo(); S.td = xa && (!may || xa.cap >= may.cap) ? xa : may || tienDoMoi(S.hoSo.lop); S.td.lop = S.hoSo.lop; }
+      if (S.hoSo && !S.khoaTK) { const xa = await pTD; S.td = xa && (!may || xa.cap >= may.cap) ? xa : may || tienDoMoi(S.hoSo.lop); S.td.lop = S.hoSo.lop; }
       else S.td = may || tienDoMoi("");
-      S.td.de = S.td.de || {}; S.tl = {}; S.hoi = null; S.giao = []; if (S.hoSo && !S.khoaTK) await Promise.all([taiTL(), taiGiao()]);
-      if ((S.hoSo || u.gv) && !S.khoaTK) await taiND().catch(e => bao(loiMang(e)));
-      if (u.gv) await taiCho();
+      S.td.de = S.td.de || {};
+      if ((S.hoSo || u.gv) && !S.khoaTK) { await pPhu; await pND.then(n => { S.nd = n; gopBai(); }).catch(e => bao(loiMang(e))); }
     } catch (e) {
       $("#app").innerHTML = `<div class="khung trong"><h2>Chưa mở được</h2><p>${thoat(loiMang(e))}</p><button class="nut" data-a="tailai">Thử lại</button></div>`; return;
     }
@@ -1364,8 +1367,9 @@ addEventListener("beforeinstallprompt", e => { e.preventDefault(); S.cai = e; if
 document.title = APP;
 { const r = docBai(window.NOI_DUNG || ""); GOC = r.bai; (window.VO_MAU || r.bai.filter(b => !/^Ôn thi (TSA|THPT)$/.test(b.khoi)).map(b => b.id)).forEach(i => VO_GHI.add(i)); if (r.loi.length) console.warn("Nội dung gốc có lỗi", r.loi); gopBai(); }
 if (!DUNG_THU && "serviceWorker" in navigator) {
-  const co = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener("controllerchange", () => { if (co) { S.moi = true; if (S.nguoi && $(".day") && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) ve(); } });
+  /* Vừa mở, chưa bấm gì thì tự chuyển sang bản mới. Đang dùng dở thì chỉ hiện nút */
+  const co = !!navigator.serviceWorker.controller; let daCham = false; ["pointerdown", "keydown", "scroll"].forEach(k => addEventListener(k, () => { daCham = true; }, { passive: true }));
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (co) { S.moi = true; if (!daCham && S.nguoi && S.man.ten === "hoc" && !$("#phu").innerHTML) return location.reload(); if (S.nguoi && $(".day") && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) ve(); } });
   navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => addEventListener("visibilitychange", () => { if (!document.hidden) r.update().catch(() => { }); })).catch(() => { });
 }
 napFirebase().then(() => Kho.mo(vaoApp)).catch(e => { $("#app").innerHTML = `<div class="khung trong"><h2>Chưa mở được app</h2><p>${thoat(loiMang(e))}</p></div>`; });
