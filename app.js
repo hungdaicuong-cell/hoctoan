@@ -138,16 +138,16 @@ const MAN = {
     if (q.loai === "DS") y = q.y.map((t, i) => `<div class="ds">${md("abcd"[i] + ") " + t)}<div class="cap">${["Đ", "S"].map(c => `<button data-a="ds" data-v="${i}${c}" aria-label="Ý ${"abcd"[i]}: ${c === "Đ" ? "đúng" : "sai"}" aria-pressed="${tl[i] === c}" class="${r ? (c === q.da[i] ? "d" : tl[i] === c ? "s" : "") : ""}" ${r ? "disabled" : ""}>${c}</button>`).join("")}</div></div>`).join("");
     if (q.loai === "TLN") y = `<label class="o"><span>Đáp án của em</span><input type="text" id="tln" autocomplete="off" value="${thoat(tl)}" ${r ? "disabled" : ""} placeholder="Ví dụ: 3,5 hoặc -2 hoặc 1/4"></label>`;
     const n = q.loai === "DS" && r ? yDung(q, r.tl) : 0;
-    const kq = !r ? "" : `<div class="kq ${r.dung ? "" : "s"}"><strong>${r.dung ? "Đúng rồi!" : q.loai === "DS" ? `Đúng ${n}/4 ý` : "Chưa đúng"}</strong>${q.loai === "DS" ? `Theo cách chấm thi tốt nghiệp: ${String(diemDS(n)).replace(".", ",")} điểm.` : r.dung ? "" : `Đáp án: ${thoat(q.da.split("|")[0])}`}</div><div class="the oly vd"><h3>Lời giải</h3>${md(q.giai || "Bài này chưa có lời giải.")}</div>${nutHoi(q.id)}`;
+    const kq = !r ? L.hd && L.hd[L.i] ? veNhanh(q) : "" : `<div class="kq ${r.dung ? "" : "s"}"><strong>${r.dung ? "Đúng rồi!" : q.loai === "DS" ? `Đúng ${n}/4 ý` : "Chưa đúng"}</strong>${q.loai === "DS" ? `Theo cách chấm thi tốt nghiệp: ${String(diemDS(n)).replace(".", ",")} điểm.` : r.dung ? "" : `Đáp án: ${thoat(q.da.split("|")[0])}`}</div><div class="the oly vd"><h3>Lời giải</h3>${md(q.giai || "Bài này chưa có lời giải.")}</div>${nutHoi(q.id)}`;
     const san = q.loai === "TN" ? tl : q.loai === "DS" ? !tl.includes("_") : true;
     return khung(`${lui("Thoát")}<h2>${thoat(L.ten)}</h2><p class="nho">Câu ${L.i + 1} trên ${L.ds.length}, ${{ TN: "chọn một phương án", DS: "chọn đúng hoặc sai cho từng ý", TLN: "điền đáp số" }[q.loai]}</p><div class="tien"><i style="width:${(L.i + (r ? 1 : 0)) / L.ds.length * 100}%"></i></div>`,
-      `<div style="margin-bottom:16px;font-size:17px">${md(q.de)}</div>${y}${kq}<div class="hang" style="margin-top:18px">${r ? `<button class="nut" data-a="tiep">${L.i + 1 < L.ds.length ? "Câu tiếp theo" : "Xem kết quả"}</button>` : `<button class="nut" data-a="traloi" ${san ? "" : "disabled"}>Trả lời</button>`}${CO_GIA_SU && (!r || S.nguoi.gv) ? `<button class="nut phu" data-a="moGS">${r ? "Hỏi gia sư AI" : "Xin gợi ý"}</button>` : ""}</div>`, false);
+      `<div style="margin-bottom:16px;font-size:17px">${md(q.de)}</div>${y}${kq}<div class="hang" style="margin-top:18px">${r ? `<button class="nut" data-a="tiep">${L.i + 1 < L.ds.length ? "Câu tiếp theo" : "Xem kết quả"}</button>` : `<button class="nut" data-a="traloi" ${san ? "" : "disabled"}>Trả lời</button>`}${CO_GIA_SU && (!r || S.nguoi.gv) ? `<button class="nut phu" data-a="moGS">${r ? "Hỏi gia sư AI" : "Xin gợi ý"}</button>` : ""}</div>${r || L.hd && L.hd[L.i] ? "" : `<button class="nut phu rong kb" data-a="khongBiet">Em không biết</button>`}`, false);
   },
   xong() {
     const L = S.lt, d = L.kq.filter(r => r.dung).length, n = L.ds.length;
     const saiDS = L.ds.filter((q, i) => !L.kq[i].dung);
     return khung(`<h1>Kết quả</h1><p>${thoat(L.ten)}</p>`,
-      `<div class="diem"><b>${d}/${n}</b>câu đúng</div><p style="text-align:center">${d === n ? "Em làm đúng hết. Sang bài mới thôi!" : L.on ? "Câu nào còn sai vẫn nằm trong mục Ôn câu sai." : "Câu sai đã được đưa vào mục Ôn câu sai để em làm lại."}</p>
+      `<div class="diem"><b>${d}/${n}</b>câu đúng</div><p style="text-align:center">${d === n ? "Em làm đúng hết. Sang bài mới thôi!" : L.on ? "Câu nào còn sai vẫn nằm trong mục Ôn câu sai." : "Câu sai đã được đưa vào mục Ôn câu sai để em làm lại."}${soKB(L) ? ` Có ${soKB(L)} câu em đã xem hướng dẫn, em nên làm lại mà không xem.` : ""}</p>
 ${saiDS.length ? `<h3 style="margin:20px 0 6px">Câu cần xem lại</h3>${saiDS.map(q => `<div style="padding:10px 0;border-bottom:1px solid var(--ke)">${md(q.de)}</div>`).join("")}` : ""}
 <div class="hang" style="margin-top:22px"><button class="nut" data-a="${L.ve ? "lui" : L.on ? "tab" : "lam"}" data-v="${L.on ? "on" : thoat(L.id)}">${L.on ? "Xong" : "Làm lại cả bài"}</button><button class="nut phu" data-a="tab" data-v="hoc">Danh sách bài</button></div>`, false);
   },
@@ -270,7 +270,7 @@ function ve() {
 const laOT = k => String(k || "").startsWith("Ôn thi");
 const chonKhoi = () => `<div class="khoi">${KHOI.filter(k => !laOT(k)).map(k => `<button data-a="khoi" data-v="${k}" aria-pressed="${k === S.khoi}">${k}</button>`).join("")}<button data-a="khoi" data-v="${laOT(S.khoi) ? S.khoi : nho.doc("onthi", "Ôn thi HSA")}" aria-pressed="${laOT(S.khoi)}">Ôn thi</button></div>${laOT(S.khoi) ? `<div class="kythi" role="group" aria-label="Kì thi">${KHOI.filter(laOT).map(k => `<button data-a="khoi" data-v="${k}" aria-pressed="${k === S.khoi}"><b>${k.replace("Ôn thi ", "")}</b><small>${KY[kyKhoi(k)].mt}</small></button>`).join("")}</div>` : ""}`;
 const tlRong = q => q ? (q.loai === "DS" ? "____" : "") : "";
-function batDau(id, ten, ds, on) { S.lt = { id, ten, ds, on, i: 0, kq: [], tl: tlRong(ds[0]) }; S.gs = null; di("lam"); }
+function batDau(id, ten, ds, on) { S.lt = { id, ten, ds, on, i: 0, kq: [], tl: tlRong(ds[0]) }; S.gs = null; taiCT(); di("lam"); }
 function traLoi() {
   const L = S.lt, q = L.ds[L.i]; if (L.kq[L.i]) return;
   if (q.loai === "TLN") { L.tl = $("#tln").value; if (so(L.tl) === null) return bao("Em điền một số, ví dụ 3,5 hoặc 1/4."); }
@@ -280,6 +280,29 @@ function traLoi() {
   if (dung || Date.now() - L.bd >= 5000) congTD([[q.id, dung]]);
   luuTD(); luuOn(); ve();
   const r = $(".kq"); if (r) r.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+
+/* ---------- Em không biết: công thức và cách làm ---------- */
+/* Công thức nằm trong congthuc.js, chỉ tải khi học sinh vào luyện tập */
+let choCT = null;
+const taiCT = () => choCT || (choCT = new Promise(r => { if (window.CONG_THUC) return r(); const t = document.createElement("script"); t.src = "congthuc.js"; t.onload = r; t.onerror = () => { choCT = null; t.remove(); r(); }; document.head.append(t); }));
+const phanLT = (lt, k) => { const p = lt.split(/^## /m).slice(1)[k - 1]; return p ? p.split("\n").slice(1).filter(d => !/^\s*\[\[|^\*\*(Trong đề|Phần Tư duy)|^Hình vẽ/.test(d)).join("\n").trim() : ""; };
+function congThuc(id) {
+  const C = window.CONG_THUC, [b, h] = id.split("~"); if (!C || !C.cau[b]) return "";
+  const n = C.cau[b].split("|").map(x => x.split(" ")).find(x => x.indexOf(h, 1) > 0); if (!n) return "";
+  const the = n[0][0] === "#" ? b + n[0] : n[0]; if (C.the[the]) return C.the[the];
+  const [bai, k] = the.split("#"), g = GOC.find(x => x.id === bai); return g ? phanLT(g.lythuyet, +k) : "";
+}
+/* Chỉ hiện công thức và cách làm, không hiện lời giải hay đáp án: học sinh vẫn tự làm tiếp câu đó */
+const veNhanh = q => `<section class="nhanh" aria-label="Hướng dẫn"><h3>Công thức và cách làm</h3><div class="ct">${md(congThuc(q.id) || "Câu này chưa có hướng dẫn riêng. Em mở lại phần lý thuyết của bài học để xem công thức.")}</div><p>Em thử áp dụng vào câu này rồi trả lời nhé.</p></section>`;
+const soKB = L => (L.hd || []).filter(Boolean).length;
+async function khongBiet() {
+  const L = S.lt, i = L && L.i; if (!L || !L.ds[i] || L.kq[i] || L.choKB) return;
+  if (!window.CONG_THUC) { L.choKB = true; await Promise.race([taiCT(), new Promise(r => setTimeout(r, 6000))]); L.choKB = false; if (S.lt !== L || L.i !== i || L.kq[i]) return; }
+  if (!window.CONG_THUC) return bao("Chưa tải được hướng dẫn. Em kiểm tra mạng rồi bấm lại.");
+  const o = $("#tln"); if (o) L.tl = o.value;
+  (L.hd = L.hd || [])[i] = 1; ve();
+  const r = $(".nhanh"); if (r) r.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 
 /* ---------- Gia sư AI ---------- */
@@ -1305,7 +1328,7 @@ const LAM = {
   onsai() { const ds = S.td.sai.map(timCau).filter(Boolean).slice(0, 10); batDau(null, "Ôn câu sai", ds, true); },
   tn(v) { S.lt.tl = v; ve(); },
   ds(v) { const a = [...S.lt.tl]; a[+v[0]] = v[1]; S.lt.tl = a.join(""); ve(); },
-  traloi: traLoi,
+  traloi: traLoi, khongBiet,
   tiep() {
     const L = S.lt; L.i++; L.tl = tlRong(L.ds[L.i]);
     if (L.i >= L.ds.length) { if (!L.on) { const k = kb(L.id); k.lan++; k.tot = Math.max(k.tot, L.kq.filter(r => r.dung).length); ghiLT(L.id, L.kq.filter(r => r.dung).length, L.ds.length); } { const d = L.kq.filter(r => r.dung).length, n = L.ds.length; if (L.id) ghiGiao("bai", L.id, d, n); else if (L.ve && L.ve.ten === "chuong") ghiGiao("chuong", L.ve.khoi + "|" + L.ve.ch, d, n); } xongViec(L.id ? "bai" : L.ve && L.ve.ten === "chuong" ? "on" : "sai"); luuTD(true); }
