@@ -866,7 +866,7 @@ const ngayO = d => homNay(new Date(Date.now() + d * 864e5));
 MAN.giao = () => {
   const n = S.nhapGiao, hsa = laOT(n.khoi), ds = baiHoc().filter(b => b.khoi === n.khoi && b.cau.length && !b.an), ch = [...new Set(ds.map(b => b.chuong))];
   const loai = hsa ? [["bai", "Chuyên đề"], ["de", "Đề ôn tập"]] : [["bai", "Bài học"], ["chuong", "Ôn chương"], ["de", "Đề giữa kì, cuối kì"]]; if (!loai.some(x => x[0] === n.l)) n.l = "bai";
-  const de = hsa ? maDe(kyKhoi(n.khoi)).flatMap(i => coDu(i) ? [i + "f", i, i + "v"] : [i]) : [...Object.keys(window.DE_HK || {}).filter(id => /^[hg]k/.test(id) && id.slice(2, 4) === n.khoi.slice(-2) && !(window.DE_CU || []).includes(id)), ...hienBai().filter(b => b.khoi === n.khoi && hkDe(b) && b.cau.length && !b.an).map(b => "hkr-" + b.id)];
+  const de = hsa ? maDe(kyKhoi(n.khoi)).flatMap(i => coDu(i) ? [i + "f", i, i + "v", i + "a"] : [i]) : [...Object.keys(window.DE_HK || {}).filter(id => /^[hg]k/.test(id) && id.slice(2, 4) === n.khoi.slice(-2) && !(window.DE_CU || []).includes(id)), ...hienBai().filter(b => b.khoi === n.khoi && hkDe(b) && b.cau.length && !b.an).map(b => "hkr-" + b.id)];
   const o = (a, b) => `<option value="${thoat(a)}" ${a === n.v ? "selected" : ""}>${thoat(b)}</option>`;
   const chon = n.l === "bai" ? ch.map(c => `<optgroup label="${thoat(c)}">${ds.filter(b => b.chuong === c).map(b => o(b.id, b.ten)).join("")}</optgroup>`).join("") : n.l === "chuong" ? ch.map(c => o(n.khoi + "|" + c, c)).join("") : de.sort((a, b) => (metaDe(a).hk || "").localeCompare(metaDe(b).hk || "")).map(i => o(i, tenGiao({ l: "de", v: i }))).join("");
   const s = (k, t, d) => `<label class="o"><span>${t}</span><select data-g="${k}">${d}</select></label>`;
@@ -885,7 +885,7 @@ MAN.giaoct = () => {
 const suaGiao = async f => { await taiGiao(); S.giao = f(S.giao).filter(g => g.han > Date.now() - 200 * 864e5).slice(-300); await Kho.luuGiao(S.giao); };
 const LAM_GIAO = {
   async napMoi() { if (henLuu) { clearTimeout(henLuu); henLuu = null; await luuXa().catch(() => { }); } location.reload(); },
-  moGiao(id) { const g = S.giao.find(x => x.id === id); if (!g) return ve(); if (g.l === "de") return LAM.moDe(g.v); const [k, c] = g.v.split("|"); if (g.l === "chuong") { S.khoi = k; S.hk = hkChuong(k, c); return di("chuong", { khoi: k, ch: c }); } di("bai", { id: g.v }); },
+  moGiao(id) { const g = S.giao.find(x => x.id === id); if (!g) return ve(); if (g.l === "de") return coDu(g.v) && !g.v.endsWith("f") ? LAM.moPhan(g.v) : LAM.moDe(g.v); const [k, c] = g.v.split("|"); if (g.l === "chuong") { S.khoi = k; S.hk = hkChuong(k, c); return di("chuong", { khoi: k, ch: c }); } di("bai", { id: g.v }); },
   giaoMoi() { const k = "Toán " + ((S.man.ma + " " + S.man.tl).match(/1[0-2]/) || [S.khoi.slice(-2)])[0]; S.nhapGiao = { khoi: KHOI.includes(k) ? k : KHOI[0], l: "bai", v: "", han: ngayO(3), ghi: "", lop: [S.man.ma] }; di("giao", { ma: S.man.ma, tl: S.man.tl }); },
   xemGiao(id) { di("giaoct", { id, ma: S.man.ma, tl: S.man.tl }); },
   chepChua() { const g = S.giao.find(x => x.id === S.man.id), o = chiaGiao(g); chep(`Các em chưa làm "${tenGiao(g)}" (hạn ${ngayThu(g.han)}):\n${o.chua.map(([h], i) => `${i + 1}. ${h.ten}`).join("\n")}\nCác em mở app, vào ô Hôm nay của em để làm nhé.`, "Đã chép. Dán vào nhóm Zalo của lớp."); },
@@ -949,7 +949,7 @@ const KY = {
   thpt: { khoi: "Ôn thi THPT", ten: "THPT", mt: "Thi tốt nghiệp", so: 10, phut: 90, n: 22, diem: 10, tep: "dethpt.js", bien: "DE_THPT", phan: "Môn Toán, thi tốt nghiệp THPT", luat: "12 câu nhiều lựa chọn (0,25 điểm một câu), 4 câu đúng sai, 6 câu trả lời ngắn (0,5 điểm một câu). Câu sai không bị trừ điểm.</li><li>Câu đúng sai có 4 ý: đúng 1 ý được 0,1 điểm, 2 ý được 0,25, 3 ý được 0,5, cả 4 ý được 1 điểm." }
 };
 /* Đề HSA đủ ba phần. Mỗi phần là một đề con: hsa04 (Toán), hsa04v (Văn), hsa04a (Anh), hsa04k + 3 chữ (Khoa học); hsa04f là điểm cả bài */
-const HSA_DU = ["hsa04", "hsa05"], coDu = id => HSA_DU.includes(String(id).slice(0, 5));
+const HSA_DU = ["hsa01", "hsa02", "hsa03", "hsa04", "hsa05", "hsa06", "hsa07", "hsa08", "hsa09", "hsa10", "hsa11", "hsa12", "hsa13", "hsa14", "hsa15"], coDu = id => HSA_DU.includes(String(id).slice(0, 5));
 const chuDu = () => { const d = HSA_DU.map(x => x.slice(3)), n = maDe("hsa").length; return d.length >= n ? "Mỗi đề đủ ba phần như thi thật: 150 câu, 195 phút." : `Đề ${d.join(", ")} đủ ba phần như thi thật: 150 câu, 195 phút. Các đề khác hiện có phần Toán, 50 câu, 75 phút.`; };
 const MON_KH = { l: "Vật lí", h: "Hóa học", s: "Sinh học", u: "Lịch sử", d: "Địa lí" };
 const PHAN_HSA = {
