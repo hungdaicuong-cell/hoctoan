@@ -82,7 +82,7 @@ const lyThuyet = b => b.lythuyet.split(/^(?=## )/m).map(p => {
 }).join("");
 const VO_GHI = new Set();
 /* chuyên đề có sẵn bản viết khổ ngang pdf/gv-<mã bài>.pdf */
-const CO_BAN_VIET = b => VO_GHI.has(b.id) && /^Ôn thi (HSA|TSA)$/.test(b.khoi);
+const CO_BAN_VIET = b => VO_GHI.has(b.id) && /^(Ôn thi (HSA|TSA)|Toán 1[0-2])$/.test(b.khoi);
 const tenTep = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^\w ]+/g, " ").replace(/ +/g, " ").trim();
 const MAN = {
   vao() {
@@ -483,7 +483,7 @@ const HD_GV = `**1. Tạo lớp**
 - Có bảng theo ngày, tuần và tháng. Bảng tháng nêu tốp 5 để khen thưởng: đầu tháng, chọn Tháng, Tháng trước rồi bấm Chép tốp 5. App giữ bảng của một tháng liền trước. Em nào đặt tên không phù hợp thì bấm Ẩn.
 
 **7. Gắn video**
-- Chuyên đề HSA, TSA có Bản viết của thầy (khổ ngang) để viết khi quay. Mở chuyên đề, kéo xuống mục Vở ghi bài.
+- Mỗi bài Toán 10, 11, 12 và chuyên đề HSA, TSA có Bản viết của thầy (khổ ngang) để viết khi quay. Mở bài, kéo xuống mục Vở ghi bài.
 - Vào Nội dung, bấm Sửa ở bài cần gắn, dán link YouTube, bấm Lưu video.
 
 **8. Thêm hoặc sửa bài**
