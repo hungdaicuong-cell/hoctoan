@@ -1067,8 +1067,8 @@ function layDe(id) {
 const xongCau = t => !!t && !t.includes("_");
 /* Phần Văn của đề HSA đã soạn lại (bản 3: đọc hiểu và tìm từ khác nhóm khó hơn). Bài làm theo bản cũ không khớp câu hỏi mới nên không mở lại, điểm cao nhất vẫn giữ */
 const BAN_VAN = 3;
-/* Phần Toán của đề TSA đã nâng độ khó (bản 4), cũng xử lí như trên */
-const BAN_TSA = 4, banDe = id => /^tsa\d\d$/.test(id) ? BAN_TSA : BAN_VAN, vanCu = (id, x) => /^(hsa\d\dv|tsa\d\d)$/.test(id) && x.b !== banDe(id);
+/* Phần Toán của đề HSA, TSA đã nâng độ khó (bản 4), cũng xử lí như trên */
+const BAN_TOAN = 4, banDe = id => /^[ht]sa\d\d$/.test(id) ? BAN_TOAN : BAN_VAN, vanCu = (id, x) => /^(hsa\d\dv?|tsa\d\d)$/.test(id) && x.b !== banDe(id);
 const ketQua = id => { const k = nho.doc("kt." + S.nguoi.uid + "." + id, null); return k && vanCu(id, k) ? null : k; };
 const phut = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 const conLai = () => Math.max(0, Math.round((S.thi.het - Date.now()) / 1000));
@@ -1233,7 +1233,7 @@ const LAM_DU = {
   luotTiep() { const L = luotDo(); if (!L) return ve(); const id = idLuot(L)[L.i]; S.thi && S.thi.de === id ? LAM.thiTiep() : vaoPhan(id); },
   luotBo() { xacNhan("Bỏ lượt thi này thì điểm các phần đã nộp không được cộng vào điểm cả bài.", "Bỏ lượt thi", () => { const L = luotDo(); if (S.thi && L && idLuot(L).includes(S.thi.de)) { S.thi = null; luuThi(); } nho.xoa("luot." + S.nguoi.uid); dongPhu(); ve(); }); },
   moPhan(v) { di("de", { id: v, le: 1 }); },
-  xemPhan(v) { canDe(v, () => ketQua(v) ? di("kqthi", { id: v }) : bao(/(v|^tsa\d\d)$/.test(v) && nho.doc("kt." + S.nguoi.uid + "." + v, null) ? `Phần ${/v$/.test(v) ? "Văn" : "Toán"} vừa được soạn lại đề mới nên không xem lại được bài cũ. Điểm của em vẫn giữ.` : "Kết quả phần này không còn trên máy.")); },
+  xemPhan(v) { canDe(v, () => ketQua(v) ? di("kqthi", { id: v }) : bao(/(v|^[ht]sa\d\d)$/.test(v) && nho.doc("kt." + S.nguoi.uid + "." + v, null) ? `Phần ${/v$/.test(v) ? "Văn" : "Toán"} vừa được soạn lại đề mới nên không xem lại được bài cũ. Điểm của em vẫn giữ.` : "Kết quả phần này không còn trên máy.")); },
   kqLuot(v) { di("kqluot", { de: v }); }
 };
 MAN.xemcau = () => {
