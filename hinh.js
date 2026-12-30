@@ -156,9 +156,26 @@ function veCot(ts) {
   const lay = k => (ts.find(t => t[0] === k) || [0, ""])[1], n = lay("n").split(/,\s+/), g = lay("gt").split(/,\s*/).map(Number), o = Math.max(n.length > 7 ? 34 : 52, 260 / n.length), W = o * n.length, M = Math.max(...g), H = 150; if (n.length !== g.length || g.some(isNaN)) throw Error("số nhóm và số giá trị phải bằng nhau");
   return `<svg viewBox="-30 -26 ${W + 50} ${H + 56}" class="dothi" role="img" aria-label="Biểu đồ tần số">${g.map((v, i) => `<rect x="${i * o}" y="${H - v / M * H}" width="${o}" height="${v / M * H}" class="cotb"/><text x="${i * o + o / 2}" y="${H - v / M * H - 6}" text-anchor="middle">${soDep(v)}</text><text x="${i * o + o / 2}" y="${H + 18}" text-anchor="middle" style="font-size:13px">${thoat(n[i])}</text>`).join("")}<path d="M0 -14V${H}H${W + 12}" class="truc"/></svg>`;
 }
+/* Biểu đồ số liệu: [[bieudo | loai=duong | ngang=Thời gian (s) | doc=Nhiệt độ (°C) | x=0,1,2 | Mẫu A=1,2.5,4 | Mẫu B=2,3,5 | ymin=0]]. loai: duong (đường gấp khúc) hoặc cot. Số thập phân dùng dấu chấm */
+function veBieuDo(ts) {
+  const lay = (k, md = "") => (ts.find(t => t[0] === k) || [0, md])[1], cot = lay("loai") === "cot", X = lay("x").split(","), day = ts.filter(([k]) => !["loai", "ngang", "doc", "x", "ymin", "ymax"].includes(k)).map(([k, v]) => [k, v.split(",").map(Number)]);
+  if (!day.length || day.some(([, v]) => v.length !== X.length || v.some(isNaN))) throw Error("số giá trị trên hai trục phải bằng nhau");
+  const xs = X.map(Number), so_ = !cot && !xs.some(isNaN), tat = day.flatMap(d => d[1]), lon = Math.max(...tat), nho_ = lay("ymin") !== "" ? +lay("ymin") : Math.min(0, ...tat);
+  const buoc = b => { const m = Math.pow(10, Math.floor(Math.log10(b))); return [1, 2, 2.5, 5, 10].map(k => k * m).find(k => k >= b * .999); }, st = buoc((lon - nho_) / 5 || 1), y0 = Math.floor(nho_ / st + 1e-9) * st, y1 = Math.ceil(lon / st - 1e-9) * st;
+  const W = 360, H = 210, py = v => H - (v - y0) / (y1 - y0) * H, n = X.length, o = W / n, a = xs[0], b = xs[n - 1], px = i => so_ ? 14 + (xs[i] - a) / (b - a) * (W - 28) : o * (i + .5);
+  const chuSo = v => (Math.abs(v) >= 1000 ? String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, ".") : String(+v.toFixed(3)).replace(".", ",")).replace("-", "−");
+  let g = "", c = "", d = ""; for (let v = y0; v <= y1 + st / 1e3; v += st) { g += `<path d="M0 ${f1(py(v))}H${W}" class="o"/><text x="-7" y="${f1(py(v) + 4.5)}" text-anchor="end">${chuSo(+v.toFixed(9))}</text>`; }
+  const thua = Math.ceil(n * Math.max(...X.map(t => t.trim().length)) * 8.4 / W); X.forEach((t, i) => { if (i % thua === 0 || i === n - 1 && i % thua > thua / 2) c += `<text x="${f1(px(i))}" y="${H + 19}" text-anchor="middle">${thoat(so_ && !(+t >= 1900 && +t <= 2100 && /Năm/.test(lay("ngang"))) ? chuSo(+t) : t.trim())}</text>`; if (!cot) c += `<path d="M${f1(px(i))} ${H}v5" class="truc"/>`; });
+  const diem = (j, x, y) => j % 3 === 0 ? `<circle cx="${f1(x)}" cy="${f1(y)}" r="4" class="bd${j % 4}"/>` : j % 3 === 1 ? `<rect x="${f1(x - 4)}" y="${f1(y - 4)}" width="8" height="8" class="bd${j % 4}"/>` : `<path d="M${f1(x)} ${f1(y - 5.5)}l5.4 9.4h-10.8z" class="bd${j % 4}"/>`;
+  day.forEach(([, v], j) => { if (cot) { const r = Math.min(34, o * .76 / day.length), x0 = i => px(i) + (j - day.length / 2) * r; v.forEach((q, i) => { const y = Math.min(py(q), py(Math.max(0, y0))), h = Math.abs(py(q) - py(Math.max(0, y0))); d += `<rect x="${f1(x0(i))}" y="${f1(y)}" width="${f1(r - 2)}" height="${f1(h)}" class="cot${j % 4}"/>${day.length < 3 ? `<text x="${f1(x0(i) + r / 2 - 1)}" y="${f1(y - 5)}" text-anchor="middle">${chuSo(q)}</text>` : ""}`; }); }
+    else d += `<path d="M${v.map((q, i) => f1(px(i)) + " " + f1(py(q))).join("L")}" class="dg${j % 4}"/>${v.map((q, i) => diem(j, px(i), py(q))).join("")}`; });
+  const cg = day.length > 1 ? `<span class="bdchu">${day.map(([k], j) => `<span><svg viewBox="0 0 34 14" width="34" height="14" aria-hidden="true">${cot ? `<rect x="8" y="1" width="16" height="12" class="cot${j % 4}"/>` : `<path d="M1 7H33" class="dg${j % 4}"/>${diem(j, 17, 7)}`}</svg>${thoat(k)}</span>`).join("")}</span>` : "";
+  return `<span class="bddoc">${thoat(lay("doc"))}</span><svg viewBox="-52 -20 ${W + 66} ${H + 46}" class="bieudo" role="img" aria-label="Biểu đồ ${thoat(lay("doc"))} theo ${thoat(lay("ngang"))}">${g}${d}<path d="M0 -8V${H}H${W}" class="truc"/>${c}</svg><span class="bdngang">${thoat(lay("ngang"))}</span>${cg}`;
+}
+const f1 = n => Math.round(n * 10) / 10;
 /* Trả về SVG, hoặc báo lỗi rõ ràng để người soạn sửa */
 function veHinh(dong) {
-  try { const m = dong.match(/^\s*(dothi|bbt|hinh|cot)\s*\|\s([\s\S]*)$/); if (!m) throw Error("không hiểu loại hình"); const h = ({ bbt: veBBT, dothi: veDoThi, hinh: veHinhHoc, cot: veCot })[m[1]](thamSo(m[2])); return `<span class="hinh">${h}</span>`; }
+  try { const m = dong.match(/^\s*(dothi|bbt|hinh|cot|bieudo)\s*\|\s([\s\S]*)$/); if (!m) throw Error("không hiểu loại hình"); const h = ({ bbt: veBBT, dothi: veDoThi, hinh: veHinhHoc, cot: veCot, bieudo: veBieuDo })[m[1]](thamSo(m[2])); return `<span class="hinh">${h}</span>`; }
   catch (e) { return `<span class="hinh sai">Hình chưa vẽ được: ${thoat(e.message)}</span>`; }
 }
 if (typeof module !== "undefined") module.exports = { bieuThuc, veHinh };

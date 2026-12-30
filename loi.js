@@ -119,10 +119,13 @@ function so(t) {
   if (!m || (m[2] && +m[2] === 0)) return null;
   return +m[1] / (m[2] ? +m[2] : 1);
 }
+/* Câu điền từ: không phân biệt chữ hoa, khoảng trắng thừa, dấu câu ở hai đầu, chỉ số dưới */
+const chuanChu = s => String(s ?? "").normalize("NFKC").toLowerCase().replace(/[−–—]/g, "-").replace(/\s+/g, " ").replace(/^[\s"“”'.,;:]+|[\s"“”'.,;:]+$/g, "");
 function cham(q, tl) {
   if (q.loai === "TN") return q.da.split("|").includes(tl);
   if (q.loai === "DS") return tl === q.da;
   if (q.loai === "CN" || q.loai === "KT") return tl === q.da;
+  if (q.loai === "DT") return q.da.split("|").some(d => chuanChu(d) === chuanChu(tl));
   const x = so(tl);
   return x !== null && q.da.split("|").some(d => Math.abs(so(d) - x) < 1e-9);
 }
