@@ -81,6 +81,8 @@ const lyThuyet = b => b.lythuyet.split(/^(?=## )/m).map(p => {
   return `<h2 class="phan-lt">${thoat(m[1])}</h2>${md(m[3])}${(m[2] || "").split(",").map(x => +x - 1).filter(x => b.vidu[x]).map(x => theVD(b.vidu[x], x)).join("")}`;
 }).join("");
 const VO_GHI = new Set();
+/* chuyên đề có sẵn bản viết khổ ngang pdf/gv-<mã bài>.pdf */
+const CO_BAN_VIET = b => VO_GHI.has(b.id) && /^Ôn thi (HSA|TSA)$/.test(b.khoi);
 const tenTep = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^\w ]+/g, " ").replace(/ +/g, " ").trim();
 const MAN = {
   vao() {
@@ -128,7 +130,7 @@ const MAN = {
     const tt = tabs.some(x => x[0] === t) ? t : (tabs[0] || [])[0];
     return khung(`${lui("Danh sách bài")}<h1>${thoat(b.ten)}</h1><p class="nho">${thoat(b.khoi)}, ${thoat(b.chuong)}</p>`,
       `<div class="tab" role="tablist">${tabs.map(([k, n]) => `<button role="tab" data-a="tabbai" data-v="${k}" aria-selected="${k === tt}">${n}</button>`).join("")}</div>${tt ? than[tt]() : ""}
-<div class="hang" style="margin-top:22px">${b.cau.length ? `<button class="nut" data-a="lam" data-v="${thoat(b.id)}">Luyện ${b.cau.length} câu</button>` : ""}${CO_GIA_SU ? `<button class="nut phu" data-a="moGS" data-v="${thoat(b.id)}">Hỏi gia sư AI</button>` : ""}</div>${VO_GHI.has(b.id) ? `<div class="the vo-ghi"><h3>Vở ghi bài</h3><p class="mo">Có sẵn lý thuyết và đề ví dụ giống trên video, chừa dòng kẻ để em ghi lời giải. In trên giấy A4.</p><a class="nut phu" href="pdf/${thoat(b.id)}.pdf" download="Vo ghi ${thoat(tenTep(b.khoi + " " + b.ten))}.pdf">Tải vở ghi (PDF)</a></div>` : ""}`);
+<div class="hang" style="margin-top:22px">${b.cau.length ? `<button class="nut" data-a="lam" data-v="${thoat(b.id)}">Luyện ${b.cau.length} câu</button>` : ""}${CO_GIA_SU ? `<button class="nut phu" data-a="moGS" data-v="${thoat(b.id)}">Hỏi gia sư AI</button>` : ""}</div>${VO_GHI.has(b.id) ? `<div class="the vo-ghi"><h3>Vở ghi bài</h3><p class="mo">Có sẵn lý thuyết và đề ví dụ giống trên video, chừa dòng kẻ để em ghi lời giải. In trên giấy A4.</p><a class="nut phu" href="pdf/${thoat(b.id)}.pdf" download="Vo ghi ${thoat(tenTep(b.khoi + " " + b.ten))}.pdf">Tải vở ghi (PDF)</a>${S.nguoi.gv && CO_BAN_VIET(b) ? `<h3 style="margin-top:18px">Bản viết của thầy</h3><p class="mo">Khổ ngang, có dấu chìm, chừa chỗ để thầy viết khi quay video. Chỉ thầy thấy nút này.</p><a class="nut phu" href="pdf/gv-${thoat(b.id)}.pdf" download="Ban viet cua thay ${thoat(tenTep(b.khoi + " " + b.ten))}.pdf">Tải bản viết của thầy (PDF)</a>` : ""}</div>` : ""}`);
   },
   lam() {
     const L = S.lt; if (L.i >= L.ds.length) return MAN.xong(); if (L.xem !== L.i) { L.xem = L.i; L.bd = Date.now(); }
@@ -481,6 +483,7 @@ const HD_GV = `**1. Tạo lớp**
 - Có bảng theo ngày, tuần và tháng. Bảng tháng nêu tốp 5 để khen thưởng: đầu tháng, chọn Tháng, Tháng trước rồi bấm Chép tốp 5. App giữ bảng của một tháng liền trước. Em nào đặt tên không phù hợp thì bấm Ẩn.
 
 **7. Gắn video**
+- Chuyên đề HSA, TSA có Bản viết của thầy (khổ ngang) để viết khi quay. Mở chuyên đề, kéo xuống mục Vở ghi bài.
 - Vào Nội dung, bấm Sửa ở bài cần gắn, dán link YouTube, bấm Lưu video.
 
 **8. Thêm hoặc sửa bài**
@@ -1482,7 +1485,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") dongPhu(); i
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); S.cai = e; if (S.nguoi && S.man.ten === "tk") ve(); });
 
 document.title = APP;
-{ const r = docBai(window.NOI_DUNG || ""); GOC = r.bai; (window.VO_MAU || r.bai.filter(b => !/^Ôn thi (TSA|THPT)$/.test(b.khoi)).map(b => b.id)).forEach(i => VO_GHI.add(i)); if (r.loi.length) console.warn("Nội dung gốc có lỗi", r.loi); gopBai(); }
+{ const r = docBai(window.NOI_DUNG || ""); GOC = r.bai; (window.VO_MAU || r.bai.filter(b => b.khoi !== "Ôn thi THPT").map(b => b.id)).forEach(i => VO_GHI.add(i)); if (r.loi.length) console.warn("Nội dung gốc có lỗi", r.loi); gopBai(); }
 if (!DUNG_THU && "serviceWorker" in navigator) {
   /* Vừa mở, chưa bấm gì thì tự chuyển sang bản mới. Đang dùng dở thì chỉ hiện nút */
   const co = !!navigator.serviceWorker.controller; let daCham = false; ["pointerdown", "keydown", "scroll"].forEach(k => addEventListener(k, () => { daCham = true; }, { passive: true }));
