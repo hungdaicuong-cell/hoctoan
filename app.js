@@ -1062,8 +1062,8 @@ function layDe(id) {
   return { ...m, cau, n: cau.length };
 }
 const xongCau = t => !!t && !t.includes("_");
-/* Phần Văn của đề HSA đã soạn lại (bản 2). Bài làm theo bản cũ không khớp câu hỏi mới nên không mở lại, điểm cao nhất vẫn giữ */
-const BAN_VAN = 2, vanCu = (id, x) => /^hsa\d\dv$/.test(id) && x.b !== BAN_VAN;
+/* Phần Văn của đề HSA đã soạn lại (bản 3: đọc hiểu và tìm từ khác nhóm khó hơn). Bài làm theo bản cũ không khớp câu hỏi mới nên không mở lại, điểm cao nhất vẫn giữ */
+const BAN_VAN = 3, vanCu = (id, x) => /^hsa\d\dv$/.test(id) && x.b !== BAN_VAN;
 const ketQua = id => { const k = nho.doc("kt." + S.nguoi.uid + "." + id, null); return k && vanCu(id, k) ? null : k; };
 const phut = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 const conLai = () => Math.max(0, Math.round((S.thi.het - Date.now()) / 1000));
