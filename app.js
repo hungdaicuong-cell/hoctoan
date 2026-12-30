@@ -81,6 +81,8 @@ const lyThuyet = b => b.lythuyet.split(/^(?=## )/m).map(p => {
   return `<h2 class="phan-lt">${thoat(m[1])}</h2>${md(m[3])}${(m[2] || "").split(",").map(x => +x - 1).filter(x => b.vidu[x]).map(x => theVD(b.vidu[x], x)).join("")}`;
 }).join("");
 const VO_GHI = new Set();
+/* chuyên đề có sẵn bản viết khổ ngang pdf/gv-<mã bài>.pdf */
+const CO_BAN_VIET = b => VO_GHI.has(b.id) && /^Ôn thi (HSA|TSA)$/.test(b.khoi);
 const tenTep = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^\w ]+/g, " ").replace(/ +/g, " ").trim();
 const MAN = {
   vao() {
@@ -128,7 +130,7 @@ const MAN = {
     const tt = tabs.some(x => x[0] === t) ? t : (tabs[0] || [])[0];
     return khung(`${lui("Danh sách bài")}<h1>${thoat(b.ten)}</h1><p class="nho">${thoat(b.khoi)}, ${thoat(b.chuong)}</p>`,
       `<div class="tab" role="tablist">${tabs.map(([k, n]) => `<button role="tab" data-a="tabbai" data-v="${k}" aria-selected="${k === tt}">${n}</button>`).join("")}</div>${tt ? than[tt]() : ""}
-<div class="hang" style="margin-top:22px">${b.cau.length ? `<button class="nut" data-a="lam" data-v="${thoat(b.id)}">Luyện ${b.cau.length} câu</button>` : ""}${CO_GIA_SU ? `<button class="nut phu" data-a="moGS" data-v="${thoat(b.id)}">Hỏi gia sư AI</button>` : ""}</div>${VO_GHI.has(b.id) ? `<div class="the vo-ghi"><h3>Vở ghi bài</h3><p class="mo">Có sẵn lý thuyết và đề ví dụ giống trên video, chừa dòng kẻ để em ghi lời giải. In trên giấy A4.</p><a class="nut phu" href="pdf/${thoat(b.id)}.pdf" download="Vo ghi ${thoat(tenTep(b.khoi + " " + b.ten))}.pdf">Tải vở ghi (PDF)</a></div>` : ""}`);
+<div class="hang" style="margin-top:22px">${b.cau.length ? `<button class="nut" data-a="lam" data-v="${thoat(b.id)}">Luyện ${b.cau.length} câu</button>` : ""}${CO_GIA_SU ? `<button class="nut phu" data-a="moGS" data-v="${thoat(b.id)}">Hỏi gia sư AI</button>` : ""}</div>${VO_GHI.has(b.id) ? `<div class="the vo-ghi"><h3>Vở ghi bài</h3><p class="mo">Có sẵn lý thuyết và đề ví dụ giống trên video, chừa dòng kẻ để em ghi lời giải. In trên giấy A4.</p><a class="nut phu" href="pdf/${thoat(b.id)}.pdf" download="Vo ghi ${thoat(tenTep(b.khoi + " " + b.ten))}.pdf">Tải vở ghi (PDF)</a>${S.nguoi.gv && CO_BAN_VIET(b) ? `<h3 style="margin-top:18px">Bản viết của thầy</h3><p class="mo">Khổ ngang, có dấu chìm, chừa chỗ để thầy viết khi quay video. Chỉ thầy thấy nút này.</p><a class="nut phu" href="pdf/gv-${thoat(b.id)}.pdf" download="Ban viet cua thay ${thoat(tenTep(b.khoi + " " + b.ten))}.pdf">Tải bản viết của thầy (PDF)</a>` : ""}</div>` : ""}`);
   },
   lam() {
     const L = S.lt; if (L.i >= L.ds.length) return MAN.xong(); if (L.xem !== L.i) { L.xem = L.i; L.bd = Date.now(); }
@@ -481,6 +483,7 @@ const HD_GV = `**1. Tạo lớp**
 - Có bảng theo ngày, tuần và tháng. Bảng tháng nêu tốp 5 để khen thưởng: đầu tháng, chọn Tháng, Tháng trước rồi bấm Chép tốp 5. App giữ bảng của một tháng liền trước. Em nào đặt tên không phù hợp thì bấm Ẩn.
 
 **7. Gắn video**
+- Chuyên đề HSA, TSA có Bản viết của thầy (khổ ngang) để viết khi quay. Mở chuyên đề, kéo xuống mục Vở ghi bài.
 - Vào Nội dung, bấm Sửa ở bài cần gắn, dán link YouTube, bấm Lưu video.
 
 **8. Thêm hoặc sửa bài**
@@ -1063,7 +1066,9 @@ function layDe(id) {
 }
 const xongCau = t => !!t && !t.includes("_");
 /* Phần Văn của đề HSA đã soạn lại (bản 3: đọc hiểu và tìm từ khác nhóm khó hơn). Bài làm theo bản cũ không khớp câu hỏi mới nên không mở lại, điểm cao nhất vẫn giữ */
-const BAN_VAN = 3, vanCu = (id, x) => /^hsa\d\dv$/.test(id) && x.b !== BAN_VAN;
+const BAN_VAN = 3;
+/* Phần Toán của đề HSA, TSA đã nâng độ khó (bản 4), cũng xử lí như trên */
+const BAN_TOAN = 4, banDe = id => /^[ht]sa\d\d$/.test(id) ? BAN_TOAN : BAN_VAN, vanCu = (id, x) => /^(hsa\d\dv?|tsa\d\d)$/.test(id) && x.b !== banDe(id);
 const ketQua = id => { const k = nho.doc("kt." + S.nguoi.uid + "." + id, null); return k && vanCu(id, k) ? null : k; };
 const phut = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 const conLai = () => Math.max(0, Math.round((S.thi.het - Date.now()) / 1000));
@@ -1088,7 +1093,7 @@ const dsDe = () => {
   const ky = kyKhoi(S.khoi), k = KY[ky]; if (!MON1[ky]) return `<p class="mo">${k.phan}, ${k.phut} phút, ${k.n} câu. Đề nào cũng có lời giải.</p>` + maDe(ky).map(dongDe).join("");
   return `<h3 style="margin-bottom:8px">Em muốn làm</h3><div class="chonp3 mon1" role="radiogroup" aria-label="Em muốn làm">${[["f", "Đủ 3 phần", ky === "tsa" ? "100 câu, 150 phút" : "150 câu, 195 phút"], ...Object.entries(MON1[ky]).map(([m, [n, p, c]]) => [m, "Chỉ " + n, `${c} câu, ${p} phút`])].map(([m, n, x]) => `<button role="radio" aria-checked="${kieuHSA() === m}" data-a="kieuHSA" data-v="${m}"><b>${n}</b><small>${x}</small></button>`).join("")}</div>` + maDe(ky).map(dongDe).join("");
 };
-function luuThi() { if (S.thi) S.thi.b = BAN_VAN; S.thi ? nho.ghi("thi." + S.nguoi.uid, S.thi) : nho.xoa("thi." + S.nguoi.uid); }
+function luuThi() { if (S.thi) S.thi.b = banDe(S.thi.de); S.thi ? nho.ghi("thi." + S.nguoi.uid, S.thi) : nho.xoa("thi." + S.nguoi.uid); }
 function ghiTL(v) { S.thi.tl[S.thi.i] = v; luuThi(); document.querySelectorAll(`[data-a=thiCau][data-v="${S.thi.i}"]`).forEach(n => n.classList.toggle("lam", xongCau(v))); const d = $("#da-lam"); if (d) d.textContent = daLam(); const x = $("#tt-ts"); if (x) { x.value = S.thi.tl.filter(xongCau).length; $("#xong-ts").textContent = x.value + "/" + x.max; } }
 const daLam = () => `Đã làm ${S.thi.tl.filter(xongCau).length}/${metaDe(S.thi.de).n}`;
 const luoi = (n, lop, ht) => `<div class="luoi">${[...Array(n)].map((_, i) => `<button data-a="${ht === null ? "xemCau" : "thiCau"}" data-v="${i}" class="${lop(i)}" ${i === ht ? 'aria-current="true"' : ""} aria-label="Câu ${i + 1}">${i + 1}</button>`).join("")}</div>`;
@@ -1228,7 +1233,7 @@ const LAM_DU = {
   luotTiep() { const L = luotDo(); if (!L) return ve(); const id = idLuot(L)[L.i]; S.thi && S.thi.de === id ? LAM.thiTiep() : vaoPhan(id); },
   luotBo() { xacNhan("Bỏ lượt thi này thì điểm các phần đã nộp không được cộng vào điểm cả bài.", "Bỏ lượt thi", () => { const L = luotDo(); if (S.thi && L && idLuot(L).includes(S.thi.de)) { S.thi = null; luuThi(); } nho.xoa("luot." + S.nguoi.uid); dongPhu(); ve(); }); },
   moPhan(v) { di("de", { id: v, le: 1 }); },
-  xemPhan(v) { canDe(v, () => ketQua(v) ? di("kqthi", { id: v }) : bao(/v$/.test(v) && nho.doc("kt." + S.nguoi.uid + "." + v, null) ? "Phần Văn vừa được soạn lại đề mới nên không xem lại được bài cũ. Điểm của em vẫn giữ." : "Kết quả phần này không còn trên máy.")); },
+  xemPhan(v) { canDe(v, () => ketQua(v) ? di("kqthi", { id: v }) : bao(/(v|^[ht]sa\d\d)$/.test(v) && nho.doc("kt." + S.nguoi.uid + "." + v, null) ? `Phần ${/v$/.test(v) ? "Văn" : "Toán"} vừa được soạn lại đề mới nên không xem lại được bài cũ. Điểm của em vẫn giữ.` : "Kết quả phần này không còn trên máy.")); },
   kqLuot(v) { di("kqluot", { de: v }); }
 };
 MAN.xemcau = () => {
@@ -1246,7 +1251,7 @@ function nopBai() {
   const T = S.thi, d = layDe(T.de), dung = d.cau.map((q, i) => !!T.tl[i] && cham(q, T.tl[i]));
   const toiDa = d.cau.reduce((s, q) => s + diemHK(q, q.da.split("|")[0]), 0);
   const diem = d.hsa ? dung.filter(Boolean).length : Math.round(d.cau.reduce((s, q, i) => s + diemHK(q, T.tl[i]), 0) / toiDa * 1000) / 100;
-  nho.ghi("kt." + S.nguoi.uid + "." + T.de, { tl: d.cau.map((_, i) => T.tl[i] || ""), dung, diem, giay: d.phut * 60 - conLai(), b: BAN_VAN, ...(d.ot === "tsa" && T.tg ? { tg: T.tg.map(x => x || 0) } : {}) });
+  nho.ghi("kt." + S.nguoi.uid + "." + T.de, { tl: d.cau.map((_, i) => T.tl[i] || ""), dung, diem, giay: d.phut * 60 - conLai(), b: banDe(T.de), ...(d.ot === "tsa" && T.tg ? { tg: T.tg.map(x => x || 0) } : {}) });
   const k = S.td.de[T.de] || { tot: 0, lan: 0 }; S.td.de[T.de] = { ...k, tot: Math.max(k.tot, diem), lan: k.lan + 1, cuoi: Date.now() };
   if (!d.ot) d.cau.forEach((q, i) => { const b = q.id.split("~")[0]; if (T.tl[i] && layBai(b) && !hkDe(layBai(b))) ghiGan(b, dung[i]); });
   if (!d.ot) { const sai = d.cau.filter((q, i) => T.tl[i] && !dung[i]).map(q => q.id), xoa = new Set(d.cau.map(q => q.id)); S.td.sai = [...sai, ...S.td.sai.filter(x => !xoa.has(x) || !dung[d.cau.findIndex(q => q.id === x)] && !sai.includes(x))].slice(0, 200); }
@@ -1482,7 +1487,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") dongPhu(); i
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); S.cai = e; if (S.nguoi && S.man.ten === "tk") ve(); });
 
 document.title = APP;
-{ const r = docBai(window.NOI_DUNG || ""); GOC = r.bai; (window.VO_MAU || r.bai.filter(b => !/^Ôn thi (TSA|THPT)$/.test(b.khoi)).map(b => b.id)).forEach(i => VO_GHI.add(i)); if (r.loi.length) console.warn("Nội dung gốc có lỗi", r.loi); gopBai(); }
+{ const r = docBai(window.NOI_DUNG || ""); GOC = r.bai; (window.VO_MAU || r.bai.filter(b => b.khoi !== "Ôn thi THPT").map(b => b.id)).forEach(i => VO_GHI.add(i)); if (r.loi.length) console.warn("Nội dung gốc có lỗi", r.loi); gopBai(); }
 if (!DUNG_THU && "serviceWorker" in navigator) {
   /* Vừa mở, chưa bấm gì thì tự chuyển sang bản mới. Đang dùng dở thì chỉ hiện nút */
   const co = !!navigator.serviceWorker.controller; let daCham = false; ["pointerdown", "keydown", "scroll"].forEach(k => addEventListener(k, () => { daCham = true; }, { passive: true }));
