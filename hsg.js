@@ -3,7 +3,8 @@
 "use strict";
 const HSG = window.HSG_MUC || { cd: [], de: [] };
 const cdHSG = id => HSG.cd.find(c => c.id === id), deHSG = id => HSG.de.find(d => d.id === id);
-const HSG_CHUP = 10 * 60000, HSG_MAX_ANH = 5;
+/* Hết giờ thì thêm 10 phút để chụp bài, chỉ khi AI chấm ảnh đã bật */
+const themChup = () => chamBat() ? 10 * 60000 : 0, HSG_MAX_ANH = 5;
 
 /* ---------- Đáp số ngắn ---------- */
 /* Đọc số học sinh gõ: 3,5  -2  1/4  2√3  √3/2  3π  120°  m = 1/2. Không hiểu thì trả về null */
@@ -61,7 +62,10 @@ function choHSG(id, tieu) {
 /* ---------- AI chấm bài ---------- */
 /* Mã gia sư bản 4 mới biết chấm bài. Biết rồi thì nhớ lại, không hỏi nữa */
 let choCham = null;
-const coCham = () => DUNG_THU || S.gsCham || nho.doc("gscham", 0) ? Promise.resolve(true) : !CO_GIA_SU ? Promise.resolve(false) : choCham || (choCham = Kho.banGS().then(t => { choCham = null; const k = /chấm bài/.test(t); if (k) { S.gsCham = true; nho.ghi("gscham", 1); } return k; }));
+/* Đã bật hay chưa. Chưa hỏi được máy chủ thì coi như chưa bật, để không hứa với học sinh. THU_TAT_CHAM chỉ dùng khi chạy thử */
+const chamBat = () => DUNG_THU ? !window.THU_TAT_CHAM : !!(S.gsCham || nho.doc("gscham", 0));
+const hoiCham = () => { if (!chamBat() && !S.hsgHoi) { S.hsgHoi = 1; coCham().then(k => { if (k && /^hsg(cd|de)$/.test(S.man.ten)) { const y = scrollY; ve(); scrollTo(0, y); } }).catch(() => { }); } };
+const coCham = () => DUNG_THU ? Promise.resolve(chamBat()) : S.gsCham || nho.doc("gscham", 0) ? Promise.resolve(true) : !CO_GIA_SU ? Promise.resolve(false) : choCham || (choCham = Kho.banGS().then(t => { choCham = null; const k = /chấm bài/.test(t); if (k) { S.gsCham = true; nho.ghi("gscham", 1); } return k; }));
 async function goiCham(ma, q, k) {
   const anh = await AnhHSG.doc(ma), h = [...q.de.matchAll(/\[\[anh \| (hsg\/[\w-]+\.png)/g)].slice(0, 2).map(m => m[1]), hinh = [];
   if (!anh.length) throw Error("Chưa có ảnh bài làm.");
@@ -92,7 +96,7 @@ async function chamDe(id) {
 const khoaHT = () => "hsgthi." + S.nguoi.uid;
 const thiHSG = () => { if (S.htCua !== S.nguoi.uid) { S.htCua = S.nguoi.uid; const t = nho.doc(khoaHT(), null); S.ht = t && deHSG(t.id) ? t : null; } return S.ht; };
 const luuHT = () => S.ht ? nho.ghi(khoaHT(), S.ht) : nho.xoa(khoaHT());
-const hetHT = t => Date.now() >= t.het, conHT = t => Math.max(0, Math.ceil(((hetHT(t) ? t.het + HSG_CHUP : t.het) - Date.now()) / 1000));
+const hetHT = t => Date.now() >= t.het, conHT = t => Math.max(0, Math.ceil(((hetHT(t) ? t.het + themChup() : t.het) - Date.now()) / 1000));
 async function nopHSG() {
   const t = thiHSG(), D = t && ndHSG(t.id); if (!D || S.hsgNop) return; S.hsgNop = true;
   try {
@@ -104,7 +108,7 @@ async function nopHSG() {
 }
 setInterval(() => {
   if (!S.nguoi || S.man.ten !== "hsgthi") return; const t = thiHSG(), o = $("#hsg-gio"); if (!t || !o || !ndHSG(t.id)) return;
-  if (Date.now() >= t.het + HSG_CHUP) return nopHSG();
+  if (Date.now() >= t.het + themChup()) return nopHSG();
   if (hetHT(t) && !o.dataset.het) { const y = scrollY; ve(); scrollTo(0, y); return bao("Hết giờ làm bài. Em còn 10 phút để chụp bài tự luận."); }
   o.textContent = phut(conHT(t));
 }, 1000);
@@ -151,7 +155,7 @@ const MAN_HSG = {
     const than = {
       lt: () => D.lt.split(/^(?=## )/m).map(p => { const m = p.match(/^## (.+)\n([\s\S]*)$/); return m ? `<h2 class="phan-lt">${thoat(m[1])}</h2>${md(m[2])}` : md(p); }).join("") + `<button class="nut rong" style="margin-top:14px" data-a="hsgTab" data-v="vd">Xem các dạng bài</button>`,
       vd: () => D.dang.map((g, i) => `<details class="hsg-dang"${i ? "" : " open"}><summary>${thoat(g.ten)}</summary>${g.pp ? `<div class="the"><h3>Cách làm</h3>${md(g.pp)}</div>` : ""}${g.vd.map((v, j) => `<div class="the oly vd"><h3>Ví dụ ${j + 1}</h3>${md(v[0])}<details><summary>Xem lời giải</summary>${md(v[1])}</details></div>`).join("")}</details>`).join(""),
-      bt: () => `<p class="mo">Em làm ra giấy trước, chụp nộp để AI chấm, rồi mới xem lời giải.</p>` + D.bt.map(b => { const r = bt[c.id + "." + b.so], dau = b.nh !== nh ? (nh = b.nh) ? `<h2 class="phan-lt">${thoat(nh)}</h2>` : "" : ""; return `${dau}<div class="the" id="bt-${thoat(b.so.replace(/\W/g, "-"))}"><h3>Bài ${thoat(b.so)}${r ? ` <span class="dung">${vn(soHS(r.d))}/10</span>` : ""}</h3>${md(b.de)}<button class="nut phu" data-a="hsgBai" data-v="${thoat(b.so)}">${r ? "Xem bài đã chấm" : "Nộp ảnh bài làm"}</button><details><summary>Xem lời giải</summary>${md(b.giai)}</details></div>`; }).join(""),
+      bt: () => (hoiCham(), chamBat() ? `<p class="mo">Em làm ra giấy trước, chụp nộp để AI chấm, rồi mới xem lời giải.</p>` : `<div class="kq"><strong>${CHUA_BAT}</strong>Các em làm ra giấy trước, rồi tự so với lời giải.</div>`) + D.bt.map(b => { const r = bt[c.id + "." + b.so], dau = b.nh !== nh ? (nh = b.nh) ? `<h2 class="phan-lt">${thoat(nh)}</h2>` : "" : ""; return `${dau}<div class="the" id="bt-${thoat(b.so.replace(/\W/g, "-"))}"><h3>Bài ${thoat(b.so)}${r ? ` <span class="dung">${vn(soHS(r.d))}/10</span>` : ""}</h3>${md(b.de)}${r || chamBat() ? `<button class="nut phu" data-a="hsgBai" data-v="${thoat(b.so)}">${r ? "Xem bài đã chấm" : "Nộp ảnh bài làm"}</button>` : ""}<details><summary>Xem lời giải</summary>${md(b.giai)}</details></div>`; }).join(""),
       kt: () => HSG.de.filter(d => d.cd === c.id).map(d => dongDeHSG(d, "cd")).join("")
     };
     return khung(`${lui("Toán " + c.k + ", ôn HSG")}<h1>${thoat(c.ten)}</h1>`, tabHSG([["lt", "Lý thuyết"], ["vd", "Dạng bài"], ["bt", "Tự luyện"], ["kt", "Kiểm tra"]], t) + than[t]());
@@ -166,10 +170,10 @@ ${r ? `<div class="kq"><strong>${vn(soHS(r.d))}/10 điểm</strong>${md(r.nx || 
   },
   hsgde() {
     const d = deHSG(S.man.id); if (!d) return MAN.hoc(); const cho = choHSG(d.id, d.ten); if (cho) return cho;
-    const D = ndHSG(d.id), r = kqHSG().de[d.id], t = thiHSG(), nay = t && t.id === d.id;
+    hoiCham(); const D = ndHSG(d.id), r = kqHSG().de[d.id], t = thiHSG(), nay = t && t.id === d.id;
     return khung(`${lui("Quay lại")}<p>Ôn thi học sinh giỏi Toán ${d.k}</p><h1>${thoat(d.ten)}</h1>`,
       `<div class="cot"><div><b>${d.phut}</b><span>phút</span></div><div><b>${d.tn}</b><span>câu trả lời ngắn</span></div><div><b>${d.tl}</b><span>câu tự luận</span></div></div>
-<div class="the"><h3>Cách làm bài</h3><ul style="margin:8px 0 0"><li>Trả lời ngắn: ${d.tn} câu, mỗi câu ${vn(D.dn)} điểm. Em gõ đáp số vào ô.</li><li>Tự luận: ${d.tl} câu, tổng ${vn(D.tl.reduce((s, q) => s + q.d, 0))} điểm. Em làm ra giấy rồi chụp ảnh nộp theo từng câu.</li><li>Hết giờ, em có thêm 10 phút chỉ để chụp bài.</li><li>Nộp xong, AI đọc ảnh, chấm từng bước và nhận xét.</li></ul></div>` +
+<div class="the"><h3>Cách làm bài</h3><ul style="margin:8px 0 0"><li>Trả lời ngắn: ${d.tn} câu, mỗi câu ${vn(D.dn)} điểm. Em gõ đáp số vào ô.</li><li>Tự luận: ${d.tl} câu, tổng ${vn(D.tl.reduce((s, q) => s + q.d, 0))} điểm. Em làm ra giấy${chamBat() ? " rồi chụp ảnh theo từng câu" : ""}.</li><li>${chamBat() ? "Hết giờ, em có thêm 10 phút chỉ để chụp bài." : "Hết giờ thì app tự nộp bài."}</li>${chamBat() ? "<li>Nộp xong, AI đọc ảnh, chấm từng bước và nhận xét.</li>" : ""}</ul></div>${chamBat() ? "" : `<div class="kq"><strong>${CHUA_BAT}</strong>Máy vẫn chấm phần trả lời ngắn. Phần tự luận, nộp bài xong các em tự so với lời giải và tự chấm từng bước. Không cần chụp ảnh.</div>`}` +
       (nay ? `<button class="nut rong" data-a="hsgTiep">Làm tiếp, còn ${Math.ceil(conHT(t) / 60)} phút</button>` : `<button class="nut rong" data-a="hsgBatDau">${r ? "Làm lại từ đầu" : "Bắt đầu làm bài"}</button>`) + (r ? `<button class="nut phu rong" style="margin-top:10px" data-a="hsgKQ" data-v="${d.id}">Xem bài đã làm (${vn(tongHSG(r))}/20)</button><p class="mo" style="margin-top:10px">Đã làm ${soHS(r.lan)} lần, điểm cao nhất ${vn(soHS(r.tot))}/20.</p>` : ""));
   },
   hsgthi() {
@@ -179,30 +183,30 @@ ${r ? `<div class="kq"><strong>${vn(soHS(r.d))}/10 điểm</strong>${md(r.nx || 
 <div class="luoi hsg-chip">${D.tn.map((q, i) => `<button data-a="hsgToi" data-v="n${i}" data-chip="${i}" class="${String(t.tl[i] || "").trim() ? "lam" : ""}">${i + 1}</button>`).join("")}${D.tl.map((q, i) => `<button data-a="hsgToi" data-v="l${i}" aria-label="Tự luận câu ${i + 1}">TL${i + 1}</button>`).join("")}</div>
 <h2 class="phan-lt">Phần I. Trả lời ngắn</h2><p class="mo">Mỗi câu ${vn(D.dn)} điểm. Ví dụ cách gõ: 3,5 hoặc -2 hoặc 1/4 hoặc 2√3.</p>
 ${D.tn.map((q, i) => `<section class="the" id="n${i}"><h3>Câu ${i + 1}</h3>${md(q.de)}<div class="hsg-tl"><input type="text" id="hsg-o-${i}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" aria-label="Đáp số câu ${i + 1}" placeholder="Đáp số" value="${thoat(t.tl[i] || "")}" ${het ? "disabled" : ""}><div class="hsg-phim">${["√", "π", "/", "-", ",", "(", ")"].map(x => `<button type="button" tabindex="-1" data-a="hsgPhim" data-v="${i}|${x}">${x}</button>`).join("")}</div></div></section>`).join("")}
-<h2 class="phan-lt">Phần II. Tự luận</h2><p class="mo">${NHAC_CHUP}</p>
+<h2 class="phan-lt">Phần II. Tự luận</h2><p class="mo">${chamBat() ? NHAC_CHUP : CHUA_BAT + ". Em làm ra giấy, nộp bài xong tự so với lời giải. Chụp ảnh để lưu lại hay không tùy em."}</p>
 ${D.tl.map((q, i) => `<section class="the" id="l${i}"><h3>Câu ${i + 1} (${vn(q.d)} điểm)</h3>${md(q.de)}${khungAnh(`${d.id}#${i}`)}</section>`).join("")}
 <button class="nut rong" data-a="hsgNop">Nộp bài</button></main></div>`;
   },
   hsgkq() {
     const d = deHSG(S.man.id), r = d && kqHSG().de[d.id]; if (!r) return MAN.hoc(); const cho = choHSG(d.id, d.ten); if (cho) return cho;
     const D = ndHSG(d.id), c = S.hsgCham && S.hsgCham.id === d.id ? S.hsgCham : null, n = conCho(r), dg = D.tn.filter((q, i) => dungSo(q.da, r.a[i])).length;
-    if (n && !c && S.hsgKhong === undefined) coCham().then(k => { S.hsgKhong = !k; if (S.man.ten === "hsgkq") ve(); });
+    if (!c && S.hsgKhong === undefined) coCham().then(k => { S.hsgKhong = !k; if (S.man.ten === "hsgkq") ve(); });
     return khung(`${lui("Về đề")}<h1>Kết quả</h1><p>Toán ${d.k}. ${thoat(d.ten)}</p>`,
       `<div class="diem"><b>${vn(tongHSG(r))}</b>trên 20 điểm${n ? `, còn ${n} câu tự luận chưa chấm` : ""}</div>
 <div class="cot"><div><b>${vn(soHS(r.n))}</b><span>điểm trả lời ngắn, đúng ${dg}/${d.tn} câu</span></div><div><b>${vn(tongHSG(r) - soHS(r.n))}</b><span>điểm tự luận</span></div><div><b>${soHS(r.p)}</b><span>phút làm bài</span></div></div>
-${c ? `<div class="kq" role="status"><strong>AI đang chấm${c.i >= 0 ? ` câu tự luận ${c.i + 1}` : ""}…</strong>Mỗi câu khoảng một phút. Em cứ để app mở.</div>` : n && S.hsgKhong ? `<div class="kq"><strong>Chưa bật AI chấm bài</strong>${KHONG_CHAM} Em đối chiếu đáp án rồi bấm vào từng bước đã làm đúng để tự chấm.</div>` : n ? `<div class="kq s"><strong>Còn ${n} câu chưa chấm</strong>${S.hsgLoi ? thoat(S.hsgLoi) : "Ảnh bài làm vẫn còn trên máy em."}<button class="nut rong" style="margin-top:10px" data-a="hsgChamTiep">Chấm tiếp</button></div>` : ""}
-<h2 class="phan-lt">Tự luận</h2>${D.tl.map((q, i) => veTLHSG(d, q, r.l[i] || {}, i, c)).join("")}<p class="mo">${AI_SAI}</p>
+${c ? `<div class="kq" role="status"><strong>AI đang chấm${c.i >= 0 ? ` câu tự luận ${c.i + 1}` : ""}…</strong>Mỗi câu khoảng một phút. Em cứ để app mở.</div>` : S.hsgKhong && r.l.some(x => x && !x.c) ? `<div class="kq"><strong>${CHUA_BAT}</strong>Các em tự so với lời giải, rồi bấm vào từng bước đã làm đúng để tự chấm.</div>` : n ? `<div class="kq s"><strong>Còn ${n} câu chưa chấm</strong>${S.hsgLoi ? thoat(S.hsgLoi) : "Ảnh bài làm vẫn còn trên máy em."}<button class="nut rong" style="margin-top:10px" data-a="hsgChamTiep">Chấm tiếp</button></div>` : ""}
+<h2 class="phan-lt">Tự luận</h2>${D.tl.map((q, i) => veTLHSG(d, q, r.l[i] || {}, i, c)).join("")}${r.l.some(x => x && x.c && !x.tu) ? `<p class="mo">${AI_SAI}</p>` : ""}
 <h2 class="phan-lt">Trả lời ngắn</h2>${D.tn.map((q, i) => { const ok = dungSo(q.da, r.a[i]); return `<details class="hsg-cau"><summary><span>Câu ${i + 1}</span><span class="${ok ? "dung" : "sai"}">${ok ? "Đúng" : String(r.a[i] || "").trim() ? "Sai" : "Bỏ trống"}</span></summary>${md(q.de)}<p>Em trả lời: <b>${thoat(r.a[i] || "bỏ trống")}</b></p>${md("Đáp số: " + q.da)}<div class="the oly vd"><h3>Lời giải</h3>${md(q.giai)}</div></details>`; }).join("")}
 <div class="hang" style="margin-top:20px"><button class="nut" data-a="hsgDe" data-v="${d.id}|${S.man.tu || "de"}">Về đề</button></div>`);
   }
 };
 const NHAC_CHUP = "Chụp đủ sáng, thẳng trang, mỗi ảnh một trang, đúng thứ tự. Chỉ chụp bài làm, không chụp mặt người hay giấy tờ.";
 const AI_SAI = "AI có thể chấm nhầm. Em so lại với đáp án, thấy chưa đúng thì hỏi thầy.";
-const KHONG_CHAM = "Thầy chưa bật phần AI chấm ảnh.";
+const CHUA_BAT = "Chức năng AI chấm ảnh chưa bật", KHONG_CHAM = CHUA_BAT + ". Các em tự so với lời giải bên dưới.";
 const docLai = r => r.doc ? `<details class="hsg-cau"><summary><span>AI đọc bài em như sau</span></summary>${md(r.doc)}</details>` : "";
 function veTLHSG(d, q, x, i, c) {
-  const cham = Array.isArray(x.c), tu = x.cho && S.hsgKhong || x.tu;
-  return `<section class="the"><h3>Câu ${i + 1} <span class="${cham ? "dung" : "mo"}">${cham ? `${vn(soHS(x.d))}/${vn(q.d)} điểm${x.tu ? ", em tự chấm" : ""}` : x.trong ? `Không nộp bài, 0/${vn(q.d)} điểm` : c && c.i === i ? "Đang chấm…" : "Chờ chấm"}</span></h3>${md(q.de)}${khungAnh(`${d.id}#${i}`, true)}
+  const cham = Array.isArray(x.c), tu = (x.cho || x.trong) && S.hsgKhong || x.tu;
+  return `<section class="the"><h3>Câu ${i + 1} <span class="${cham ? "dung" : "mo"}">${cham ? `${vn(soHS(x.d))}/${vn(q.d)} điểm${x.tu ? ", em tự chấm" : ""}` : S.hsgKhong ? "Em tự chấm" : x.trong ? `Không nộp bài, 0/${vn(q.d)} điểm` : c && c.i === i ? "Đang chấm…" : "Chờ chấm"}</span></h3>${md(q.de)}${khungAnh(`${d.id}#${i}`, true)}
 ${x.nx ? `<div class="kq"><strong>Nhận xét</strong>${md(x.nx)}</div>` : ""}${docLai(x)}
 <details class="hsg-cau"${cham || tu ? " open" : ""}><summary><span>Đáp án và điểm từng bước</span></summary>${q.b.map(([m, t], j) => `<div class="hsg-buoc"><div class="dau">${tu ? `<button class="nut phu" data-a="hsgTu" data-v="${i}|${j}" aria-pressed="${!!(cham && x.c[j])}">${cham && x.c[j] ? "✓ Đã đúng" : "Em làm đúng"}, ${vn(m)} điểm</button>` : cham ? `<b class="${x.c[j] >= m ? "dung" : "sai"}">${vn(soHS(x.c[j]))}/${vn(m)}</b>` : `<b>${vn(m)} điểm</b>`}</div>${cham && x.cn && x.cn[j] ? `<div class="loi-ai">${md(x.cn[j])}</div>` : ""}${md(t)}</div>`).join("")}</details>
 ${cham && !x.tu && !c ? `<button class="nut phu" data-a="hsgLai" data-v="${i}">Chấm lại câu này</button>` : ""}</section>`;
@@ -230,7 +234,7 @@ const LAM_HSG = {
   async hsgNop() {
     const t = thiHSG(), D = ndHSG(t.id), a = await Promise.all(D.tl.map((q, i) => AnhHSG.doc(`${t.id}#${i}`)));
     const tr = D.tn.filter((q, i) => !String(t.tl[i] || "").trim()).length, sai = D.tn.map((q, i) => String(t.tl[i] || "").trim() && !cacSo(t.tl[i]).length ? i + 1 : 0).filter(Boolean), th = a.map((x, i) => x.length ? 0 : i + 1).filter(Boolean);
-    xacNhan([tr ? `Còn ${tr} câu trả lời ngắn bỏ trống.` : "", sai.length ? `Câu ${sai.join(", ")} chưa phải là một số, em xem lại.` : "", th.length ? `Tự luận câu ${th.join(", ")} chưa có ảnh.` : "", "Nộp rồi thì không sửa được nữa. Em nộp bài chứ?"].filter(Boolean).join(" "), "Nộp bài", nopHSG);
+    xacNhan([tr ? `Còn ${tr} câu trả lời ngắn bỏ trống.` : "", sai.length ? `Câu ${sai.join(", ")} chưa phải là một số, em xem lại.` : "", th.length && chamBat() ? `Tự luận câu ${th.join(", ")} chưa có ảnh.` : "", "Nộp rồi thì không sửa được nữa. Em nộp bài chứ?"].filter(Boolean).join(" "), "Nộp bài", nopHSG);
   },
   hsgChamTiep: () => chamDe(S.man.id),
   hsgLai(v) { const id = S.man.id; if (S.hsgCham) return bao("AI đang chấm, em chờ một chút."); AnhHSG.doc(`${id}#${v}`).then(a => { if (!a.length) return bao("Ảnh bài làm không có trên máy này."); xacNhan("Chấm lại câu này? Mỗi lần chấm tính một lượt trong ngày.", "Chấm lại", () => { suaKQ().de[id].l[+v] = { cho: 1 }; chamDe(id); }); }); },
