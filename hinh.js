@@ -175,6 +175,7 @@ function veBieuDo(ts) {
 const f1 = n => Math.round(n * 10) / 10;
 /* Trả về SVG, hoặc báo lỗi rõ ràng để người soạn sửa */
 function veHinh(dong) {
+  const a = dong.match(/^\s*anh \| (hsg\/[\w-]+\.png) \| (\d+)\s*$/); if (a) return `<span class="hinh anh"><img src="${a[1]}" width="${a[2]}" alt="Hình vẽ của bài" loading="lazy"></span>`;
   try { const m = dong.match(/^\s*(dothi|bbt|hinh|cot|bieudo)\s*\|\s([\s\S]*)$/); if (!m) throw Error("không hiểu loại hình"); const h = ({ bbt: veBBT, dothi: veDoThi, hinh: veHinhHoc, cot: veCot, bieudo: veBieuDo })[m[1]](thamSo(m[2])); return `<span class="hinh">${h}</span>`; }
   catch (e) { return `<span class="hinh sai">Hình chưa vẽ được: ${thoat(e.message)}</span>`; }
 }

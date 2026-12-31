@@ -228,3 +228,16 @@ fieldset.o{border:0;padding:0;margin:0 0 16px}fieldset.o legend{font-weight:600;
 .xembai{border:1.5px solid var(--ke);border-radius:12px;padding:0 14px;margin:0 0 14px;background:var(--mat)}.xembai summary{padding:12px 0;font-weight:600;color:var(--xanh);cursor:pointer}
 @media(min-width:900px),(orientation:landscape) and (min-width:700px){.thi.hai .than{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}.xem-doc .than,.xem-cau .than{grid-template-columns:minmax(0,1fr)!important}.ngulieu{border-bottom:0;border-right:3px solid var(--xanh);padding:18px 26px}.cachcau{padding:14px 22px}.kieuxem{flex:none}.thi.hai .cauhoi{font-size:17px!important}.thi.hai>footer{justify-content:flex-end;padding-right:22px}}
 @media(max-width:699px){.chonbai{gap:6px;padding:5px 10px}.cacbai{flex:1 1 100%}.cacbai small{display:none}.cacbai button{min-height:40px;font-size:14px;padding:2px 10px}.kieuxem button{min-height:38px}.thi.hai>header{padding-top:calc(5px + env(safe-area-inset-top));padding-bottom:5px}.thi.hai>footer{padding:5px 10px calc(5px + env(safe-area-inset-bottom))}.ngulieu{padding:10px 14px}.cachcau{padding:10px 10px}}
+
+/* Ôn thi học sinh giỏi */
+.hinh.anh img{max-width:100%;height:auto;background:#fff;border-radius:8px;padding:4px}
+.hsg-kieu{margin:0 0 14px}.hsg-dang{border-bottom:1px solid var(--ke)}.hsg-dang>summary{font-size:17px}
+.hsg-chip{margin:4px 0 6px}.hsg-tl input{font-size:18px}.hsg-phim{display:none;gap:6px;margin-top:8px}.hsg-tl:focus-within .hsg-phim{display:flex}.hsg-phim button{flex:1;max-width:60px;border:1.5px solid var(--ke);border-radius:10px;font-size:18px;background:var(--nhat)}
+.hsg-thi .luuy{color:var(--chu)}.hsg-thi section{scroll-margin-top:76px}
+.hsg-thi>header .lui{justify-self:start;color:var(--phan);font-weight:600}
+.hsg-ds{display:flex;gap:10px;overflow-x:auto;padding:8px 8px 10px 0}.hsg-ds>div{position:relative;flex:none;text-align:center}.hsg-ds img{display:block;width:92px;height:122px;object-fit:cover;border-radius:10px;border:1.5px solid var(--ke)}.hsg-ds small{color:var(--mo);font-size:13px}.hsg-ds button{padding:0}.hsg-ds .bo{position:absolute;top:-8px;right:-8px;width:44px;height:44px;color:#fff;font-weight:700;background:radial-gradient(var(--do) 0 13px,transparent 14px)}
+.hsg-anh{margin:10px 0}.hsg-to{overflow:auto}.hsg-to img{width:100%;display:block}
+.hsg-cau{border-bottom:1px solid var(--ke)}.hsg-cau summary{display:flex;justify-content:space-between;align-items:center;gap:10px}.the>.hsg-cau:last-of-type{border-bottom:0;margin-bottom:8px}
+.hsg-buoc{padding:10px 0;border-top:1px dashed var(--ke)}.hsg-buoc .dau{margin-bottom:4px}.loi-ai{background:var(--nhat);border-radius:10px;padding:8px 12px;margin:4px 0 8px}
+.hsg-ds small{display:block}.hsg-ds>div>button:first-child{display:block}.hsg-tl{margin-top:12px}.the>.nut.phu{margin-top:12px}.cauhoi+.the{margin-top:18px}.khung>.tab+.phan-lt{border-top:0;padding-top:0;margin-top:0}
+.hsg-thi .the>h3,.khung .the[id]>h3{margin-bottom:6px}
