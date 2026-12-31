@@ -535,7 +535,7 @@ const HD_GV = `**1. Tạo lớp**
 - Có bảng theo ngày, tuần và tháng. Bảng tháng nêu tốp 5 để khen thưởng: đầu tháng, chọn Tháng, Tháng trước rồi bấm Chép tốp 5. App giữ bảng của một tháng liền trước. Em nào đặt tên không phù hợp thì bấm Ẩn.
 
 **7. Gắn video**
-- Mỗi bài Toán 10, 11, 12 và chuyên đề HSA, TSA có Bản viết của thầy (khổ ngang) để viết khi quay. Mở bài, kéo xuống mục Vở ghi bài.
+- Mỗi bài Toán 10, 11, 12, chuyên đề HSA, TSA và chuyên đề Ôn HSG có Bản viết của thầy (khổ ngang) để viết khi quay. Mở bài, kéo xuống mục Vở ghi. Với Ôn HSG, mục này ở cuối thẻ Lý thuyết.
 - Vào Nội dung, bấm Sửa ở bài cần gắn, dán link YouTube, bấm Lưu video.
 
 **8. Thêm hoặc sửa bài**
