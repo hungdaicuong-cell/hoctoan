@@ -233,6 +233,7 @@ fieldset.o{border:0;padding:0;margin:0 0 16px}fieldset.o legend{font-weight:600;
 .hinh.anh img{max-width:100%;height:auto;background:#fff;border-radius:8px;padding:4px}
 .hsg-kieu{margin:0 0 14px}.hsg-dang{border-bottom:1px solid var(--ke)}.hsg-dang>summary{font-size:17px}
 .hsg-chip{margin:4px 0 6px}.hsg-tl input{font-size:18px}.hsg-phim{display:none;gap:6px;margin-top:8px}.hsg-tl:focus-within .hsg-phim{display:flex}.hsg-phim button{flex:1;max-width:60px;border:1.5px solid var(--ke);border-radius:10px;font-size:18px;background:var(--nhat)}
+.hsg-thi>main{min-width:0;max-width:100%}
 .hsg-thi .luuy{color:var(--chu)}.hsg-thi section{scroll-margin-top:76px}
 .hsg-thi>header .lui{justify-self:start;color:var(--phan);font-weight:600}
 .hsg-ds{display:flex;gap:10px;overflow-x:auto;padding:8px 8px 10px 0}.hsg-ds>div{position:relative;flex:none;text-align:center}.hsg-ds img{display:block;width:92px;height:122px;object-fit:cover;border-radius:10px;border:1.5px solid var(--ke)}.hsg-ds small{color:var(--mo);font-size:13px}.hsg-ds button{padding:0}.hsg-ds .bo{position:absolute;top:-8px;right:-8px;width:44px;height:44px;color:#fff;font-weight:700;background:radial-gradient(var(--do) 0 13px,transparent 14px)}
