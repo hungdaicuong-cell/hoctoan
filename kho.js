@@ -18,6 +18,8 @@ const tienDoMoi = lop => ({ lop, bai: {}, sai: [], ngay: [], cap: 0, de: {} });
 /* ---------- Dùng thử ---------- */
 /* Câu hỏi của học sinh nằm ngay trong kết quả học của em đó: bai[mã bài].hoi hoặc de[mã đề].hoi */
 const nhatHoi = (td, uid, ten) => [...Object.values(td.bai || {}), ...Object.values(td.de || {})].flatMap(k => Object.entries(k && k.hoi || {}).map(([m, h]) => ({ uid, ten: String(h.n || ten || "Học sinh"), lop: td.lop || "", k: m, t: String(h.t || ""), l: +h.l || 0 })));
+/* Đề xuất của học sinh cho app nằm ở bai.gb.dx, xem dexuat.js */
+const nhatDX = (td, uid, ten) => Object.entries(((td.bai || {}).gb || {}).dx || {}).map(([m, d]) => ({ m, uid, ten: String(d.n || ten || "Học sinh"), lop: td.lop || "", k: ["tn", "nd", "loi"].includes(d.k) ? d.k : "kh", t: String(d.t || "").slice(0, 500), l: +d.l || 0 }));
 /* Xóa mọi thứ app ghi trên máy này về một em */
 const xoaTrenMay = uid => { try { Object.keys(localStorage).filter(k => k.startsWith("hthung.") && k.split(".").includes(uid)).forEach(k => localStorage.removeItem(k)); } catch (e) { } for (const k of Object.keys(nho.tam)) if (k.split(".").includes(uid)) delete nho.tam[k]; };
 const CAU_MAU_SAI = i => { const b = layBai("t11-ptlg"); return b ? b.cau.slice(i, i + 3).map(c => c.id) : []; };
@@ -67,8 +69,12 @@ const KhoThu = {
   async dsHoi() {
     const c = (b, i) => (layBai(b) || { cau: [] }).cau[i], n = Date.now(), h = nho.doc("thu.hoso", {}), o = [];
     for (const [b, i, ten, t, g] of [["t11-csc", 3, "Học sinh mẫu 1", "Em không hiểu vì sao lại nhân với n trừ 1", 5], ["t11-csc", 3, "Học sinh mẫu 2", "", 20], ["t11-csc", 3, "Học sinh mẫu 3", "Bước 2 làm thế nào ra được ạ?", 26], ["t11-ptlg", 6, "Học sinh mẫu 2", "Khi nào thì cộng k2π, khi nào cộng kπ ạ?", 30]]) if (c(b, i)) o.push({ uid: ten, ten, lop: "TOAN11A1", k: c(b, i).id, t, l: n - g * 36e5 });
+    const mau = [["dm1", "Học sinh mẫu 1", "tn", "Em muốn có ô tìm bài theo tên, kéo tìm bài hơi lâu ạ.", 3], ["dm2", "Học sinh mẫu 2", "nd", "Thầy thêm giúp em bài tập phần hình không gian mức khó hơn được không ạ?", 28], ["dm3", "Học sinh mẫu 3", "loi", "Chữ trong bảng biến thiên hơi nhỏ trên điện thoại của em.", 50]];
+    this.dsDX = [...mau.map(([m, ten, k, t, g]) => ({ m, uid: m, ten, lop: "TOAN11A1", k, t, l: n - g * 36e5 })), ...nhatDX(nho.doc("thu.tiendo", null) || {}, "hs", h.ten)];
     return [...o, ...nhatHoi(nho.doc("thu.tiendo", null) || {}, "hs", h.ten)];
   },
+  async traLoiDX() { return nho.doc("thu.tldx", {}); },
+  async luuTLDX(q) { nho.ghi("thu.tldx", q); },
   async traLoi() { return nho.doc("thu.tl", {}); },
   async luuTraLoi(q) { nho.ghi("thu.tl", q); },
   /* Bảng thi đua: dữ liệu mẫu cộng với kết quả của em đang dùng thử */
@@ -84,7 +90,7 @@ const KhoThu = {
       for (const x of await this.hocSinh(l.ma)) { c.users[x.uid] = { ten: x.ten, lop: l.ma, email: x.email, khoa: x.khoa, han: x.han, dongY: true, tao: Date.now() - 30 * 864e5 }; if (x.lam) c.tiendo[x.uid] = { lop: l.ma, bai: x.bai, sai: [], ngay: [], cap: x.cuoi, de: Object.fromEntries(x.de.map(({ id, ...d }) => [id, d])) }; }
     }
     for (const [id, goc] of Object.entries(n.bai)) c.noidung[id] = { goc };
-    c.cauhinh = { chung: { video: n.video, an: n.an }, giaobai: { ds: await this.giaoBai() }, traloi: { q: await this.traLoi() } };
+    c.cauhinh = { chung: { video: n.video, an: n.an }, giaobai: { ds: await this.giaoBai() }, traloi: { q: await this.traLoi() }, dexuat: { q: await this.traLoiDX() } };
     return c;
   },
   async luuThiDua(v) { v ? nho.ghi("thu.td", v) : nho.xoa("thu.td"); },
@@ -160,7 +166,10 @@ const KhoFB = {
   /* Bài thầy giao: một tài liệu chung, học sinh chỉ đọc */
   async giaoBai() { return (await this.lay("cauhinh", "giaobai") || {}).ds || []; },
   async luuGiao(ds) { await FB.setDoc(this.d("cauhinh", "giaobai"), { ds }); },
-  async dsHoi() { return (await FB.getDocs(FB.collection(this.db, "tiendo"))).docs.flatMap(x => nhatHoi(x.data(), x.id)); },
+  /* Đọc một lần, lấy cả câu hỏi lẫn đề xuất (để ở dsDX) cho đỡ tốn lượt đọc miễn phí */
+  async dsHoi() { const ds = (await FB.getDocs(FB.collection(this.db, "tiendo"))).docs.map(x => [x.data(), x.id]); this.dsDX = ds.flatMap(([d, id]) => nhatDX(d, id)); return ds.flatMap(([d, id]) => nhatHoi(d, id)); },
+  async traLoiDX() { return (await this.lay("cauhinh", "dexuat") || {}).q || {}; },
+  async luuTLDX(q) { await FB.setDoc(this.d("cauhinh", "dexuat"), { q }); },
   async traLoi() { return (await this.lay("cauhinh", "traloi") || {}).q || {}; },
   async luuTraLoi(q) { await FB.setDoc(this.d("cauhinh", "traloi"), { q }); },
   async tangPB(c = {}) { await FB.setDoc(this.d("cauhinh", "chung"), { ...c, phienBan: Date.now() }, { merge: true }); },
