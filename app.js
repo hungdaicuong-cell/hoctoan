@@ -485,7 +485,7 @@ const HD_HS = `**1. Học một bài mới**
 **Ôn thi học sinh giỏi**
 - Ở mục Học, chọn Toán 10, 11 hoặc 12 rồi bấm thẻ Ôn HSG. Phần Ôn chuyên đề có lý thuyết, dạng bài, bài tự luyện; phần Đề tự luyện có bấm giờ, thang điểm 20.
 - Câu trả lời ngắn thì gõ đáp số. Câu tự luận thì làm ra giấy, chụp từng trang rồi nộp ngay dưới câu đó.
-- AI đọc ảnh, chấm từng bước và nhận xét. AI có thể chấm nhầm, em so lại với đáp án.
+@CHAM_HS@
 - Ảnh bài làm chỉ nằm trên máy của em. Đổi máy thì vẫn thấy điểm và nhận xét, nhưng không thấy ảnh.${CO_GIA_SU ? `
 
 **8. Hỏi gia sư AI**
@@ -514,8 +514,9 @@ const HD_GV = `**1. Tạo lớp**
 - Mở từng lớp để xem Bài nhiều em còn yếu.${CO_GIA_SU ? "\n- Gia sư AI trả lời các em trước, cả câu Văn, Anh, Khoa học trong đề HSA, TSA. Câu nào em vẫn chưa hiểu mới gửi tới thầy. Ở mục Học sinh hỏi thầy, bấm AI soạn giúp để có sẵn câu trả lời, thầy đọc lại rồi gửi. Mọi câu AI trả lời được ghi trong bảng tính Nhật ký gia sư AI trên Google Drive của thầy." : ""}
 
 **Ôn học sinh giỏi**
-- Mỗi khối Toán 10, 11, 12 có thẻ Ôn HSG: chuyên đề, bài tự luyện, đề có bấm giờ. AI chấm bài tự luận học sinh chụp gửi lên.
-- Mở lớp, bấm vào tên học sinh để xem điểm và lời nhận xét của AI. Thầy không thấy ảnh vì ảnh không được lưu.
+- Mỗi khối Toán 10, 11, 12 có thẻ Ôn HSG: chuyên đề, bài tự luyện, đề có bấm giờ.
+@CHAM_GV@
+- Mở lớp, bấm vào tên học sinh để xem điểm. Thầy không thấy ảnh vì ảnh không được lưu.
 
 **5. Giao bài có hạn nộp**
 - Vào Lớp, mở lớp, bấm Giao bài. Chọn khối, loại bài, bài, hạn nộp rồi bấm Giao bài.
@@ -552,7 +553,7 @@ const HD_GV = `**1. Tạo lớp**
 - Đọc lại đáp án trước khi giao bài.
 - Kết quả trong app để theo dõi việc tự học, không nên lấy làm điểm chính thức.
 - App vẽ được đồ thị, bảng biến thiên và hình học đơn giản. Xem kỹ hình ở bước Kiểm tra và xem trước rồi mới lưu.`;
-MAN.hd = () => khung(`${lui("Tài khoản")}<h1>Hướng dẫn sử dụng</h1>`, md(S.nguoi.gv ? HD_GV : HD_HS));
+MAN.hd = () => khung(`${lui("Tài khoản")}<h1>Hướng dẫn sử dụng</h1>`, md((S.nguoi.gv ? HD_GV : HD_HS).replace("@CHAM_HS@", chamBat() ? "- AI đọc ảnh, chấm từng bước và nhận xét. AI có thể chấm nhầm, em so lại với đáp án." : `- ${CHUA_BAT}. Nộp bài xong, các em tự so với lời giải và tự chấm từng bước.`).replace("@CHAM_GV@", chamBat() ? "- AI chấm bài tự luận học sinh chụp gửi lên và ghi nhận xét." : `- ${CHUA_BAT}. Các em tự so với lời giải và tự chấm phần tự luận.`)));
 
 /* ---------- Hôm nay học gì, phần cần củng cố, hỏi thầy ---------- */
 /* 12 câu gần nhất của mỗi bài, "1" là đúng, "0" là sai */
