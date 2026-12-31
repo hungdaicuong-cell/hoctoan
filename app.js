@@ -484,7 +484,7 @@ const HD_HS = `**1. Học một bài mới**
 - Nộp bài xong, bấm vào từng ô để xem lời giải.
 
 **Ôn thi học sinh giỏi**
-- Ở mục Học, chọn Toán 10, 11 hoặc 12 rồi bấm thẻ Ôn HSG. Phần Ôn chuyên đề có lý thuyết, dạng bài, bài tự luyện; phần Đề tự luyện có bấm giờ, thang điểm 20.
+- Ở mục Học, chọn Toán 10, 11 hoặc 12 rồi bấm thẻ Ôn HSG. Phần Ôn chuyên đề có lý thuyết, dạng bài, bài tự luyện và đề kiểm tra của từng chuyên đề; phần Đề tự luyện là các đề thi thử cả chương trình. Đề có bấm giờ, thang điểm 20.
 - Câu trả lời ngắn thì gõ đáp số. Câu tự luận thì làm ra giấy, chụp từng trang rồi nộp ngay dưới câu đó.
 @CHAM_HS@
 - Ảnh bài làm chỉ nằm trên máy của em. Đổi máy thì vẫn thấy điểm và nhận xét, nhưng không thấy ảnh.${CO_GIA_SU ? `
