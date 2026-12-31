@@ -146,7 +146,7 @@ function veHSG(khoi) {
   const k = +khoi.slice(-2), t = S.hsgT === "de" ? "de" : "cd", bt = kqHSG().bt;
   return `<div class="kieuxem hsg-kieu" role="group" aria-label="Cách ôn">${[["cd", "Ôn chuyên đề"], ["de", "Đề tự luyện"]].map(([v, n]) => `<button data-a="hsgKieu" data-v="${v}" aria-pressed="${v === t}">${n}</button>`).join("")}</div>` + (t === "cd"
     ? HSG.cd.filter(c => c.k === k).map((c, i) => { const n = Object.keys(bt).filter(x => x.startsWith(c.id + ".")).length, p = pt(n, c.bt); return `<button class="bai" data-a="hsgCD" data-v="${c.id}"><span class="giua"><b>${i + 1}. ${thoat(c.ten)}</b><span class="mo">${c.dang} dạng có ví dụ, ${c.bt} bài tự luyện</span></span><span class="vong" style="--p:${p}" aria-label="Đã nộp ${n} trên ${c.bt} bài">${p}%</span></button>`; }).join("")
-    : [["Đề thi thử cả chương trình", HSG.de.filter(d => d.k === k && !d.cd)], ["Đề kiểm tra từng chuyên đề", HSG.de.filter(d => d.k === k && d.cd)]].map(([h, ds]) => `<h2 class="muc">${h}</h2>${ds.map(d => dongDeHSG(d, "de")).join("")}`).join(""));
+    : `<h2 class="muc">Đề thi thử cả chương trình</h2>${HSG.de.filter(d => d.k === k && !d.cd).map(d => dongDeHSG(d, "de")).join("")}`);
 }
 function moHSG(k, t) { S.khoi = "Toán " + k; nho.ghi("khoi", S.khoi); S.hk = "hsg"; S.hsgT = t; di("hoc"); const o = $(".hsg-kieu"); if (o) scrollTo(0, o.getBoundingClientRect().top + scrollY - 70); }
 const MAN_HSG = {
@@ -212,11 +212,13 @@ ${x.nx ? `<div class="kq"><strong>Nhận xét</strong>${md(x.nx)}</div>` : ""}${
 <details class="hsg-cau"${cham || tu ? " open" : ""}><summary><span>Đáp án và điểm từng bước</span></summary>${q.b.map(([m, t], j) => `<div class="hsg-buoc"><div class="dau">${tu ? `<button class="nut phu" data-a="hsgTu" data-v="${i}|${j}" aria-pressed="${!!(cham && x.c[j])}">${cham && x.c[j] ? "✓ Đã đúng" : "Em làm đúng"}, ${vn(m)} điểm</button>` : cham ? `<b class="${x.c[j] >= m ? "dung" : "sai"}">${vn(soHS(x.c[j]))}/${vn(m)}</b>` : `<b>${vn(m)} điểm</b>`}</div>${cham && x.cn && x.cn[j] ? `<div class="loi-ai">${md(x.cn[j])}</div>` : ""}${md(t)}</div>`).join("")}</details>
 ${cham && !x.tu && !c ? `<button class="nut phu" data-a="hsgLai" data-v="${i}">Chấm lại câu này</button>` : ""}</section>`;
 }
+/* Đề kiểm tra chuyên đề chỉ nằm trong chuyên đề đó, đề thi thử nằm ở Đề tự luyện */
+const veDS = d => d.cd ? di("hsgcd", { id: d.cd, tab: "kt" }) : moHSG(d.k, "de");
 const LUI_HSG = {
   hsgcd: () => moHSG(cdHSG(S.man.id).k, "cd"),
   hsgbt() { const { cd, so } = S.man; di("hsgcd", { id: cd, tab: "bt" }); const o = $("#bt-" + so.replace(/\W/g, "-")); if (o) o.scrollIntoView({ block: "center" }); },
-  hsgde() { const d = deHSG(S.man.id); S.man.tu === "cd" && d.cd ? di("hsgcd", { id: d.cd, tab: "kt" }) : moHSG(d.k, "de"); },
-  hsgthi() { const t = thiHSG(); t ? moHSG(deHSG(t.id).k, "de") : di("hoc"); if (t && !hetHT(t)) bao("Đồng hồ vẫn chạy. Em mở lại để làm tiếp."); },
+  hsgde: () => veDS(deHSG(S.man.id)),
+  hsgthi() { const t = thiHSG(); t ? veDS(deHSG(t.id)) : di("hoc"); if (t && !hetHT(t)) bao("Đồng hồ vẫn chạy. Em mở lại để làm tiếp."); },
   hsgkq: () => di("hsgde", { id: S.man.id, tu: S.man.tu })
 };
 const LAM_HSG = {
