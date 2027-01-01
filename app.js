@@ -1129,9 +1129,9 @@ const xongCau = t => !!t && !t.includes("_");
 /* Phần Văn của đề HSA đã soạn lại (bản 3: đọc hiểu và tìm từ khác nhóm khó hơn). Bài làm theo bản cũ không khớp câu hỏi mới nên không mở lại, điểm cao nhất vẫn giữ */
 const BAN_VAN = 3;
 /* Phần Toán của đề HSA, TSA đã nâng độ khó (bản 4), cũng xử lí như trên */
-/* 9 đề TSA vừa thay câu đố mẹo (bản 5); các đề khác không đổi nên vẫn xem lại được bài cũ */
+/* Đề TSA đã thay câu đố mẹo: số bản theo từng đề, thay câu ở đề nào thì tăng số của đề đó. Đề không có ở đây vẫn là BAN_TOAN nên vẫn xem lại được bài cũ */
 /* 38 đề giữa kì, cuối kì đang dùng đã thay 6 câu khó hơn mỗi đề (bản 52), xử lí như trên */
-const BAN_TOAN = 4, TSA_THAY = /^tsa(01|03|05|06|07|09|10|11|12)$/, HK_THAY = /^[hg]k1[0-2]-[12]-1\d$/, banDe = id => TSA_THAY.test(id) || HK_THAY.test(id) ? 5 : /^[ht]sa\d\d$/.test(id) ? BAN_TOAN : BAN_VAN, vanCu = (id, x) => (/^(hsa\d\dv?|tsa\d\d)$/.test(id) || HK_THAY.test(id)) && x.b !== banDe(id);
+const BAN_TOAN = 4, TSA_BAN = { 1: 6, 2: 5, 3: 5, 4: 5, 5: 6, 6: 6, 7: 5, 8: 5, 9: 6, 10: 5, 11: 5, 12: 5, 13: 5, 15: 5 }, HK_THAY = /^[hg]k1[0-2]-[12]-1\d$/, banDe = id => HK_THAY.test(id) ? 5 : /^[ht]sa\d\d$/.test(id) ? id[0] === "t" && TSA_BAN[+id.slice(3)] || BAN_TOAN : BAN_VAN, vanCu = (id, x) => (/^(hsa\d\dv?|tsa\d\d)$/.test(id) || HK_THAY.test(id)) && x.b !== banDe(id);
 const ketQua = id => { const o = nho.doc("kt." + S.nguoi.uid + "." + id, null), m = bBL(id), k = m && (!o || m.t >= (o.t || 0)) ? moBL(m) : o; return k && vanCu(id, k) ? null : k; };
 const phut = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 const conLai = () => Math.max(0, Math.round((S.thi.het - Date.now()) / 1000));
