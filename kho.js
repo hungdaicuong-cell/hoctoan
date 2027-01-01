@@ -41,6 +41,7 @@ const KhoThu = {
   async xoaTK() { ["thu.hoso", "thu.tiendo", "thu.td"].forEach(k => nho.xoa(k)); xoaTrenMay("hs"); await this.ra(); },
   async xoaHS(uid) { nho.ghi("thu.xoa", [...nho.doc("thu.xoa", []), uid]); },
   async tienDo() { return nho.doc("thu.tiendo", null); },
+  async tienDoXa() { return { v: await this.tienDo() }; },
   async luuTienDo(t) { nho.ghi("thu.tiendo", t); },
   dsLop() { return nho.doc("thu.lop", [{ ma: "TOAN11A1", ten: "11A1" }, { ma: "K62HUNG", ten: "Lớp K62" }]); },
   async lop() { return this.dsLop(); },
@@ -135,6 +136,8 @@ const KhoFB = {
   },
   async xoaHS(uid) { const b = FB.writeBatch(this.db); for (const c of ["thidua", "tiendo", "users"]) b.delete(this.d(c, uid)); await b.commit(); },
   async tienDo() { return this.lay("tiendo", this.nguoi.uid); },
+  /* tam: mất mạng nên Firebase trả bản nhớ tạm, không phải bản mới nhất */
+  async tienDoXa() { const s = await FB.getDoc(this.d("tiendo", this.nguoi.uid)); return { v: s.exists() ? s.data() : null, tam: !!(s.metadata && s.metadata.fromCache) }; },
   async luuTienDo(t) { await FB.setDoc(this.d("tiendo", this.nguoi.uid), t); },
   async lop() { return (await FB.getDocs(FB.collection(this.db, "lop"))).docs.map(x => ({ ma: x.id, ...x.data() })); },
   async timLop(ma) { return /^[A-Z0-9-]{4,20}$/.test(ma) ? this.lay("lop", ma) : null; },

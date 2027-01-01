@@ -39,7 +39,7 @@ function manDXGV() {
 async function luuDX(dx) {
   const g = kb("gb"), cu = g.dx; if (Object.keys(dx).length) g.dx = dx; else delete g.dx;
   S.td.cap = Date.now(); nho.ghi("td." + S.nguoi.uid, S.td);
-  try { return await Promise.race([Kho.luuTienDo(S.td).then(() => true), new Promise(r => setTimeout(() => r(false), 8000))]); }
+  try { return await Promise.race([dongBo(), new Promise(r => setTimeout(() => r(false), 8000))]); }
   catch (e) { if (cu) g.dx = cu; else delete g.dx; nho.ghi("td." + S.nguoi.uid, S.td); throw e; }
 }
 const LAM_DX = {
