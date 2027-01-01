@@ -149,12 +149,14 @@ function veHSG(khoi) {
     : `<h2 class="muc">Đề thi thử cả chương trình</h2>${HSG.de.filter(d => d.k === k && !d.cd).map(d => dongDeHSG(d, "de")).join("")}`);
 }
 function moHSG(k, t) { S.khoi = "Toán " + k; nho.ghi("khoi", S.khoi); S.hk = "hsg"; S.hsgT = t; di("hoc"); const o = $(".hsg-kieu"); if (o) scrollTo(0, o.getBoundingClientRect().top + scrollY - 70); }
+/* pdf/<mã>.pdf cho học sinh, pdf/gv-<mã>.pdf chỉ thầy thấy nút */
+const voGhiHSG = c => { const t = tenTep("HSG Toán " + c.k + " " + c.ten); return `<div class="the vo-ghi"><h3>Vở ghi chuyên đề</h3><p class="mo">Có sẵn lý thuyết, đề ví dụ và bài tự luyện, chừa dòng kẻ để em ghi lời giải. In trên giấy A4.</p><a class="nut phu" href="pdf/${c.id}.pdf" download="Vo ghi ${t}.pdf">Tải vở ghi (PDF)</a>${S.nguoi.gv ? `<h3 style="margin-top:18px">Bản viết của thầy</h3><p class="mo">Khổ ngang, có dấu chìm, chừa chỗ để thầy viết khi quay video. Chỉ thầy thấy nút này.</p><a class="nut phu" href="pdf/gv-${c.id}.pdf" download="Ban viet cua thay ${t}.pdf">Tải bản viết của thầy (PDF)</a>` : ""}</div>`; };
 const MAN_HSG = {
   hsgcd() {
     const c = cdHSG(S.man.id); if (!c) return MAN.hoc(); const cho = choHSG(c.id, c.ten); if (cho) return cho;
     const D = ndHSG(c.id), t = S.man.tab || "lt", bt = kqHSG().bt; let nh = null;
     const than = {
-      lt: () => D.lt.split(/^(?=## )/m).map(p => { const m = p.match(/^## (.+)\n([\s\S]*)$/); return m ? `<h2 class="phan-lt">${thoat(m[1])}</h2>${md(m[2])}` : md(p); }).join("") + `<button class="nut rong" style="margin-top:14px" data-a="hsgTab" data-v="vd">Xem các dạng bài</button>`,
+      lt: () => D.lt.split(/^(?=## )/m).map(p => { const m = p.match(/^## (.+)\n([\s\S]*)$/); return m ? `<h2 class="phan-lt">${thoat(m[1])}</h2>${md(m[2])}` : md(p); }).join("") + `<button class="nut rong" style="margin-top:14px" data-a="hsgTab" data-v="vd">Xem các dạng bài</button>` + voGhiHSG(c),
       vd: () => D.dang.map((g, i) => `<details class="hsg-dang"${i ? "" : " open"}><summary>${thoat(g.ten)}</summary>${g.pp ? `<div class="the"><h3>Cách làm</h3>${md(g.pp)}</div>` : ""}${g.vd.map((v, j) => `<div class="the oly vd"><h3>Ví dụ ${j + 1}</h3>${md(v[0])}<details><summary>Xem lời giải</summary>${md(v[1])}</details></div>`).join("")}</details>`).join(""),
       bt: () => (hoiCham(), chamBat() ? `<p class="mo">Em làm ra giấy trước, chụp nộp để AI chấm, rồi mới xem lời giải.</p>` : `<div class="kq"><strong>${CHUA_BAT}</strong>Các em làm ra giấy trước, rồi tự so với lời giải.</div>`) + D.bt.map(b => { const r = bt[c.id + "." + b.so], dau = b.nh !== nh ? (nh = b.nh) ? `<h2 class="phan-lt">${thoat(nh)}</h2>` : "" : ""; return `${dau}<div class="the" id="bt-${thoat(b.so.replace(/\W/g, "-"))}"><h3>Bài ${thoat(b.so)}${r ? ` <span class="dung">${vn(soHS(r.d))}/10</span>` : ""}</h3>${md(b.de)}${r || chamBat() ? `<button class="nut phu" data-a="hsgBai" data-v="${thoat(b.so)}">${r ? "Xem bài đã chấm" : "Nộp ảnh bài làm"}</button>` : ""}<details><summary>Xem lời giải</summary>${md(b.giai)}</details></div>`; }).join(""),
       kt: () => HSG.de.filter(d => d.cd === c.id).map(d => dongDeHSG(d, "cd")).join("")
