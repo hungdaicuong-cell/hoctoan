@@ -1122,7 +1122,8 @@ const xongCau = t => !!t && !t.includes("_");
 /* Phần Văn của đề HSA đã soạn lại (bản 3: đọc hiểu và tìm từ khác nhóm khó hơn). Bài làm theo bản cũ không khớp câu hỏi mới nên không mở lại, điểm cao nhất vẫn giữ */
 const BAN_VAN = 3;
 /* Phần Toán của đề HSA, TSA đã nâng độ khó (bản 4), cũng xử lí như trên */
-const BAN_TOAN = 4, banDe = id => /^[ht]sa\d\d$/.test(id) ? BAN_TOAN : BAN_VAN, vanCu = (id, x) => /^(hsa\d\dv?|tsa\d\d)$/.test(id) && x.b !== banDe(id);
+/* 9 đề TSA vừa thay câu đố mẹo (bản 5); các đề khác không đổi nên vẫn xem lại được bài cũ */
+const BAN_TOAN = 4, TSA_THAY = /^tsa(01|03|05|06|07|09|10|11|12)$/, banDe = id => TSA_THAY.test(id) ? 5 : /^[ht]sa\d\d$/.test(id) ? BAN_TOAN : BAN_VAN, vanCu = (id, x) => /^(hsa\d\dv?|tsa\d\d)$/.test(id) && x.b !== banDe(id);
 const ketQua = id => { const o = nho.doc("kt." + S.nguoi.uid + "." + id, null), m = bBL(id), k = m && (!o || m.t >= (o.t || 0)) ? moBL(m) : o; return k && vanCu(id, k) ? null : k; };
 const phut = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 const conLai = () => Math.max(0, Math.round((S.thi.het - Date.now()) / 1000));
