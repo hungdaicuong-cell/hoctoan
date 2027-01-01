@@ -37,7 +37,12 @@ const hkDe = b => { const m = String(b.chuong).normalize("NFC").toLowerCase().ma
 const baiHoc = () => hienBai().filter(b => !hkDe(b));
 /* Câu dành riêng cho đề thi (cauthi.js) không nằm trong phần luyện của bài học */
 const KHO_THI = new Map(docBai(window.CAU_THI || "").bai.flatMap(b => b.cau.map(c => [c.id, c])));
-const timCau = id => { const b = layBai(id.split("~")[0]); return b && (b.cau.find(c => c.id === id) || KHO_THI.get(id)); };
+const timCau = id => { const b = layBai(id.split("~")[0]); return b && (b.cau.find(c => c.id === id) || KHO_THI.get(id) || KHO_CU().get(id)); };
+/* Câu luyện đã thay bằng câu khó hơn (từ bản 52): chỉ còn dùng cho đề bản cũ và mục Ôn câu sai */
+let khoCu = null;
+const KHO_CU = () => khoCu || (khoCu = new Map(docBai(window.CAU_CU || "").bai.flatMap(b => b.cau.map(c => [c.id, c]))));
+/* Câu khó để lượt ôn chương nào cũng có */
+const KHO_KHO = new Set(Object.entries(window.CAU_KHO || {}).flatMap(([b, s]) => s.split(" ").map(h => b + "~" + h)));
 
 /* ---------- Tiến độ ---------- */
 const kb = id => S.td.bai[id] || (S.td.bai[id] = { lam: 0, dung: 0, tot: 0, lan: 0 });
@@ -1009,15 +1014,15 @@ function dsHK(khoi, hk) {
   const de = g => [...Object.keys(window.DE_HK || {}).filter(id => id.startsWith(`${g ? "gk" : "hk"}${khoi.slice(-2)}-${hk}-`) && (!cu.includes(id) || S.td.de[id] || S.thi && S.thi.de === id)).sort((a, b) => cu.includes(a) - cu.includes(b)), ...hienBai().filter(b => b.khoi === khoi && hkDe(b) === (g ? "g" : "") + hk && b.cau.length).map(b => "hkr-" + b.id)].map(dongDe).join("");
   const pv = (window.GIUA_KI || {})[khoi.slice(-2) + "-" + hk];
   return `<h2 class="muc">Ôn từng chương</h2>` + ch.map(c => { const b = ds.filter(x => x.chuong === c), p = phanTram(b); return `<button class="bai" data-a="moChuong" data-v="${thoat(c)}"><span class="giua"><b>${thoat(c)}</b><span class="mo">Tóm tắt ${b.length} bài, luyện 22 câu mỗi lượt</span></span><span class="vong" style="--p:${p}" aria-label="Đã nắm ${p}%">${p}%</span></button>`; }).join("") +
-    `<h2 class="muc">Đề thử giữa kì ${hk}</h2><p class="mo">${pv ? `Phạm vi Bài ${pv[0]} đến Bài ${pv[1]}, ` : ""}90 phút, thang điểm 10. Mức độ: dành cho học sinh từ 6 đến 8 điểm.</p>${de(true)}<h2 class="muc">Đề thử cuối kì ${hk}</h2><p class="mo">Toàn bộ học kì ${hk}, 90 phút, thang điểm 10. Mức độ: dành cho học sinh từ 6 đến 8 điểm.</p>${de(false)}`;
+    `<h2 class="muc">Đề thử giữa kì ${hk}</h2><p class="mo">${pv ? `Phạm vi Bài ${pv[0]} đến Bài ${pv[1]}, ` : ""}90 phút, thang điểm 10. Mức độ: dành cho học sinh từ 7 đến 9 điểm.</p>${de(true)}<h2 class="muc">Đề thử cuối kì ${hk}</h2><p class="mo">Toàn bộ học kì ${hk}, 90 phút, thang điểm 10. Mức độ: dành cho học sinh từ 7 đến 9 điểm.</p>${de(false)}`;
 }
 MAN.chuong = () => {
   const { khoi, ch } = S.man, ds = baiHoc().filter(b => b.khoi === khoi && b.chuong === ch), do_ = lopDo(khoi, ch); if (!ds.length) return MAN.hoc();
   return khung(`${lui("Học kì " + hkChuong(khoi, ch))}<h1>${thoat(ch)}</h1><p class="nho">${thoat(khoi)}, tóm tắt để ôn thi</p>`,
-    (do_ ? `<button class="nut rong" data-a="onTiep">Làm tiếp lượt đang dở (${do_.kq.length}/${do_.ids.length} câu)</button><button class="nut phu rong" style="margin-top:10px" data-a="onChuong">Bỏ lượt đó, luyện bộ câu mới</button>` : `<button class="nut rong" data-a="onChuong">Luyện 22 câu của chương</button>`) + `<p class="mo" style="margin:8px 0 14px">12 câu nhiều lựa chọn, 4 câu đúng sai, 6 câu trả lời ngắn, có lời giải ngay sau mỗi câu. Mức độ như đề giữa kì, cuối kì (6 đến 8 điểm). Mỗi lượt là một bộ câu khác, ưu tiên câu em từng làm sai.</p>
+    (do_ ? `<button class="nut rong" data-a="onTiep">Làm tiếp lượt đang dở (${do_.kq.length}/${do_.ids.length} câu)</button><button class="nut phu rong" style="margin-top:10px" data-a="onChuong">Bỏ lượt đó, luyện bộ câu mới</button>` : `<button class="nut rong" data-a="onChuong">Luyện 22 câu của chương</button>`) + `<p class="mo" style="margin:8px 0 14px">12 câu nhiều lựa chọn, 4 câu đúng sai, 6 câu trả lời ngắn, có lời giải ngay sau mỗi câu. Mức độ như đề giữa kì, cuối kì (7 đến 9 điểm). Mỗi lượt là một bộ câu khác, ưu tiên câu em từng làm sai.</p>
 <div class="tomtat">${ds.map((b, i) => `<details ${i ? "" : "open"}><summary>${thoat(b.ten)}</summary>${md(b.lythuyet)}<p><button class="nut phu" data-a="bai" data-v="${thoat(b.id)}">Mở bài học đầy đủ</button></p></details>`).join("")}</div>`);
 };
-/* Ôn chương: 22 câu gồm 12 TN (3 câu cơ bản từ bài học), 4 DS, 6 TLN; mỗi dạng chỉ lấy một câu, rải đều các bài, tránh câu vừa gặp */
+/* Ôn chương: 22 câu gồm 12 TN (3 câu khó từ bài học), 4 DS, 6 TLN; mỗi dạng chỉ lấy một câu, rải đều các bài, tránh câu vừa gặp */
 const NHOM = new Map(Object.entries(window.NHOM_ON || {}).flatMap(([b, s]) => s.split("|").flatMap((g, i) => g.split(" ").map(h => [b + "~" + h, b + "/" + i]))));
 const khoaOn = (loai, khoi, ch) => loai + "." + S.nguoi.uid + "." + khoi + "." + ch;
 function chonOn(khoi, ch) {
@@ -1032,8 +1037,10 @@ function chonOn(khoi, ch) {
       nhom.add(u.g); dl[u.b] = (dl[u.b] || 0) + 1; dem[u.b] = (dem[u.b] || 0) + 1; lay.push(u.q);
     }
   };
-  chon(ds.flatMap(b => b.cau.filter(q => q.loai === "TN")), 3);
-  for (const [l, n] of [["TN", 9], ["DS", 4], ["TLN", 6]]) chon(kho.filter(q => q.loai === l), n);
+  const tn = ds.flatMap(b => b.cau.filter(q => q.loai === "TN")), tnKho = tn.filter(q => KHO_KHO.has(q.id)), du = l => lay.filter(q => q.loai === l).length;
+  chon(tnKho.length > 2 ? tnKho : tn, 3);
+  for (const [l, k, n] of [["TN", 0, 12], ["DS", 1, 4], ["TLN", 2, 6]]) { const c = kho.filter(q => q.loai === l); chon(c.filter(q => KHO_KHO.has(q.id)), k); chon(c, n - du(l)); }
+  const LOAI = ["TN", "DS", "TLN"]; lay.sort((a, b) => LOAI.indexOf(a.loai) - LOAI.indexOf(b.loai) || KHO_KHO.has(a.id) - KHO_KHO.has(b.id)); /* trong mỗi phần, câu khó để sau */
   const moi = lay.map(q => q.id); nho.ghi(kGap, [...gap.filter(i => !moi.includes(i)), ...moi].slice(-150));
   return lay;
 }
@@ -1123,7 +1130,8 @@ const xongCau = t => !!t && !t.includes("_");
 const BAN_VAN = 3;
 /* Phần Toán của đề HSA, TSA đã nâng độ khó (bản 4), cũng xử lí như trên */
 /* 9 đề TSA vừa thay câu đố mẹo (bản 5); các đề khác không đổi nên vẫn xem lại được bài cũ */
-const BAN_TOAN = 4, TSA_THAY = /^tsa(01|03|05|06|07|09|10|11|12)$/, banDe = id => TSA_THAY.test(id) ? 5 : /^[ht]sa\d\d$/.test(id) ? BAN_TOAN : BAN_VAN, vanCu = (id, x) => /^(hsa\d\dv?|tsa\d\d)$/.test(id) && x.b !== banDe(id);
+/* 38 đề giữa kì, cuối kì đang dùng đã thay 6 câu khó hơn mỗi đề (bản 52), xử lí như trên */
+const BAN_TOAN = 4, TSA_THAY = /^tsa(01|03|05|06|07|09|10|11|12)$/, HK_THAY = /^[hg]k1[0-2]-[12]-1\d$/, banDe = id => TSA_THAY.test(id) || HK_THAY.test(id) ? 5 : /^[ht]sa\d\d$/.test(id) ? BAN_TOAN : BAN_VAN, vanCu = (id, x) => (/^(hsa\d\dv?|tsa\d\d)$/.test(id) || HK_THAY.test(id)) && x.b !== banDe(id);
 const ketQua = id => { const o = nho.doc("kt." + S.nguoi.uid + "." + id, null), m = bBL(id), k = m && (!o || m.t >= (o.t || 0)) ? moBL(m) : o; return k && vanCu(id, k) ? null : k; };
 const phut = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 const conLai = () => Math.max(0, Math.round((S.thi.het - Date.now()) / 1000));
@@ -1172,7 +1180,7 @@ MAN.de = () => {
     `<div class="doc3"><div><b>${m.n}</b><span>câu hỏi</span></div><div><b>${m.phut}</b><span>phút</span></div><div><b>${k ? vn(k.tot) : "–"}</b><span>điểm cao nhất</span></div></div>
 <ul>${luat}<li>Em được chuyển qua lại giữa các câu, đánh dấu câu cần xem lại và sửa đáp án trước khi nộp.</li><li>Đồng hồ chạy liên tục, kể cả khi thoát app. Hết giờ, bài tự nộp.</li>${m.phan === "d" ? "<li>Câu điền từ phải đúng chính tả, chữ hoa hay chữ thường đều được.</li>" : m.phan === "v" || m.phan === "a" ? "" : "<li>Câu điền số chỉ ghi số, ví dụ 3,5 hoặc -2. Chuẩn bị sẵn giấy nháp và máy tính cầm tay.</li>"}</ul>
 ${kh ? `<p class="kq s">Em đang làm dở ${thoat(kh.ten)} (${kh.ot ? KY[kh.ot].ten + (coDu(kh.id) ? ", " + tenPhan(kh.id) : "") : `${kh.khoi}, ${kh.ky}`}). Nộp đề đó trước khi làm đề mới.</p><button class="nut rong" data-a="thiTiep">Làm tiếp đề đang dở</button>` : `<button class="nut rong" data-a="${dang ? "thiTiep" : "thiMoi"}">${dang ? "Làm tiếp" : "Bắt đầu tính giờ"}</button>`}
-${kt ? `<button class="nut phu rong" style="margin-top:10px" data-a="xemKQ">Xem lại câu đúng, câu sai</button>` : k && !nho.doc("kt." + S.nguoi.uid + "." + m.id, null) && !k.bl ? `<p class="mo" style="margin-top:14px">${NHAC_BL}</p>` : ""}`);
+${kt ? `<button class="nut phu rong" style="margin-top:10px" data-a="xemKQ">Xem lại câu đúng, câu sai</button>` : k && !nho.doc("kt." + S.nguoi.uid + "." + m.id, null) && !k.bl ? `<p class="mo" style="margin-top:14px">${NHAC_BL}</p>` : k && HK_THAY.test(m.id) ? `<p class="mo" style="margin-top:14px">Đề này vừa được thay một số câu khó hơn nên không xem lại được bài cũ. Điểm cao nhất của em vẫn giữ.</p>` : ""}`);
 };
 /* Phần trả lời của một câu. n: đuôi của mã ô nhập khi nhiều câu cùng nằm trên màn hình */
 const veTL1 = (q, tl, i, n = "") => q.loai === "TN" ? q.y.map((t, j) => { const c = "ABCD"[j]; return `<button class="chon" data-a="thiChon" data-v="${c}" aria-pressed="${tl === c}"><i>${c}</i>${md(t)}</button>`; }).join("")
