@@ -480,7 +480,7 @@ const HD_HS = `**1. Học một bài mới**
 
 **7. Ôn thi HSA, TSA, THPT**
 - Bấm Ôn thi rồi chọn kì thi. Thẻ Ôn theo chuyên đề có lý thuyết kèm ví dụ, video và câu luyện. Thẻ Đề ôn tập để thi thử có bấm giờ.
-- HSA: ba phần, 150 câu, 195 phút. Toán và Văn bắt buộc, phần 3 em chọn Tiếng Anh hoặc 3 trong 5 môn Khoa học. Muốn luyện từng phần thì bấm vào phần đó ở cuối trang đề.
+- HSA: ba phần, 150 câu, 195 phút. Toán và Văn bắt buộc, phần 3 em chọn Tiếng Anh hoặc 3 trong 5 môn Khoa học. Muốn luyện riêng một phần thì ở danh sách đề bấm Chỉ Toán, Chỉ Văn, Chỉ Tiếng Anh hoặc Chỉ Khoa học tự nhiên. Khoa học chọn sẵn Lí, Hóa, Sinh, em đổi môn được.
 - TSA: ba phần như thi thật, 100 câu, 150 phút (Toán 40 câu, Đọc hiểu 20 câu, Khoa học 40 câu). Có thể thi cả bài hoặc làm từng phần. Phần Đọc hiểu và Khoa học để bài đọc và câu hỏi cạnh nhau.
 - THPT: 22 câu, 90 phút.
 - Đề TSA có câu chọn nhiều đáp án và câu kéo thả: bấm vào thẻ để đưa vào ô trống, bấm vào ô để lấy thẻ ra.
@@ -1136,14 +1136,18 @@ const ketQua = id => { const o = nho.doc("kt." + S.nguoi.uid + "." + id, null), 
 const phut = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 const conLai = () => Math.max(0, Math.round((S.thi.het - Date.now()) / 1000));
 const viTri = m => coDu(m.id) ? `Đề ${KY[m.ot].ten} số ` + soDe(m.id) : m.ot ? "Danh sách đề" : "Học kì " + m.hk;
-/* Học sinh chọn làm đủ ba phần (f) hay chỉ một môn: t Toán, v Văn, a Anh. Máy nhớ lựa chọn này */
-const MON1 = { hsa: { t: ["Toán", 75, 50], v: ["Văn", 60, 50], a: ["Tiếng Anh", 60, 50] }, tsa: { t: ["Toán", 60, 40], d: ["Đọc hiểu", 30, 20], k: ["Khoa học", 60, 40] } };
+/* Học sinh chọn làm đủ ba phần (f) hay chỉ một môn: t Toán, v Văn, a Anh, k Khoa học (3 môn em chọn, dùng chung với phần 3 trong trang đề). Máy nhớ lựa chọn này */
+const MON1 = { hsa: { t: ["Toán", 75, 50], v: ["Văn", 60, 50], a: ["Tiếng Anh", 60, 50], k: ["Khoa học tự nhiên", 60, 50] }, tsa: { t: ["Toán", 60, 40], d: ["Đọc hiểu", 30, 20], k: ["Khoa học", 60, 40] } };
 const kieuHSA = (ky = kyKhoi(S.khoi)) => { const k = nho.doc((ky === "tsa" ? "mon1t." : "mon1.") + S.nguoi.uid, "f"); return MON1[ky] && MON1[ky][k] ? k : "f"; };
+const chonP3 = () => S.chonP3 = S.chonP3 || nho.doc("p3." + S.nguoi.uid, { l: "", m: "" });
+const oMonKH = m => `<p class="mo" style="margin:14px 0 8px">Đã chọn ${m.length}/3 môn${m.length === 3 ? ". Muốn đổi thì bỏ bớt một môn." : ""}</p><div class="chonmon">${Object.entries(MON_KH).map(([k, t]) => `<button data-a="chonMon" data-v="${k}" aria-pressed="${m.includes(k)}" ${m.length === 3 && !m.includes(k) ? "disabled" : ""}><i aria-hidden="true">${m.includes(k) ? "✓" : ""}</i>${t}</button>`).join("")}</div>`;
 const dongDe = id => {
   const ky = kyDe(id);
   if (coDu(id) && kieuHSA(ky) !== "f") {
-    const m = kieuHSA(ky), [mt, mp, mn] = MON1[ky][m], ma = id + (m === "t" ? "" : m), k = S.td.de[ma], L = luotDo(), dg = S.thi && S.thi.de === ma, ca = L && L.de === id;
-    return `<button class="bai" data-a="${ca ? "moDe" : "moPhan"}" data-v="${ca ? id : ma}"><span class="giua"><b>Đề luyện số ${id.slice(3)}, ${ky === "tsa" ? "phần" : "môn"} ${mt}</b><span class="mo">${mn} câu, ${mp} phút. ${ca ? "Đang thi dở cả ba phần" : dg ? "Đang làm dở" : k ? `Đã làm ${k.lan} lần` : "Chưa làm"}</span></span>${k ? `<b class="dung">${k.tot}/${mn}</b>` : "›"}</button>`;
+    const m = kieuHSA(ky), kh = ky === "hsa" && m === "k", dk = kh && S.thi && S.thi.de.startsWith(id + "k") ? S.thi.de : "", mon = dk ? dk.slice(6) : kh ? chonP3().m : "", [mt, mp, mn] = MON1[ky][m], ma = id + (m === "t" ? "" : m) + mon;
+    if (kh && mon.length < 3) return `<button class="bai" disabled style="opacity:.5"><span class="giua"><b>Đề luyện số ${id.slice(3)}, Khoa học</b><span class="mo">Chọn thêm ${3 - mon.length} môn ở trên</span></span>›</button>`;
+    const k = S.td.de[ma], L = luotDo(), dg = S.thi && S.thi.de === ma, ca = L && L.de === id;
+    return `<button class="bai" data-a="${ca ? "moDe" : "moPhan"}" data-v="${ca ? id : ma}"><span class="giua"><b>Đề luyện số ${id.slice(3)}, ${kh ? chuMon(mon) : (ky === "tsa" ? "phần " : "môn ") + mt}</b><span class="mo">${mn} câu, ${mp} phút. ${ca ? "Đang thi dở cả ba phần" : dg ? "Đang làm dở" : k ? `Đã làm ${k.lan} lần` : "Chưa làm"}</span></span>${k ? `<b class="dung">${k.tot}/${mn}</b>` : "›"}</button>`;
   }
   if (coDu(id)) {
     const f = S.td.de[id + "f"], lam = Object.entries(S.td.de).filter(([x]) => x.startsWith(id) && !x.endsWith("f")).length, do_ = luotDo(), dg = do_ && do_.de === id || S.thi && S.thi.de.startsWith(id);
@@ -1154,7 +1158,7 @@ const dongDe = id => {
 };
 const dsDe = () => {
   const ky = kyKhoi(S.khoi), k = KY[ky]; if (!MON1[ky]) return `<p class="mo">${k.phan}, ${k.phut} phút, ${k.n} câu. Đề nào cũng có lời giải.</p>` + maDe(ky).map(dongDe).join("");
-  return `<h3 style="margin-bottom:8px">Em muốn làm</h3><div class="chonp3 mon1" role="radiogroup" aria-label="Em muốn làm">${[["f", "Đủ 3 phần", ky === "tsa" ? "100 câu, 150 phút" : "150 câu, 195 phút"], ...Object.entries(MON1[ky]).map(([m, [n, p, c]]) => [m, "Chỉ " + n, `${c} câu, ${p} phút`])].map(([m, n, x]) => `<button role="radio" aria-checked="${kieuHSA() === m}" data-a="kieuHSA" data-v="${m}"><b>${n}</b><small>${x}</small></button>`).join("")}</div>` + maDe(ky).map(dongDe).join("");
+  return `<h3 style="margin-bottom:8px">Em muốn làm</h3><div class="chonp3 mon1 le5" role="radiogroup" aria-label="Em muốn làm">${[["f", "Đủ 3 phần", ky === "tsa" ? "100 câu, 150 phút" : "150 câu, 195 phút"], ...Object.entries(MON1[ky]).map(([m, [n, p, c]]) => [m, "Chỉ " + n, `${c} câu, ${p} phút`])].map(([m, n, x]) => `<button role="radio" aria-checked="${kieuHSA() === m}" data-a="kieuHSA" data-v="${m}"><b>${n}</b><small>${x}</small></button>`).join("")}</div>` + (ky === "hsa" && kieuHSA() === "k" ? `<div style="margin-bottom:16px">${oMonKH(chonP3().m)}</div>` : "") + maDe(ky).map(dongDe).join("");
 };
 function luuThi() { if (S.thi) S.thi.b = banDe(S.thi.de); S.thi ? nho.ghi("thi." + S.nguoi.uid, S.thi) : nho.xoa("thi." + S.nguoi.uid); }
 function ghiTL(v) { S.thi.tl[S.thi.i] = v; luuThi(); document.querySelectorAll(`[data-a=thiCau][data-v="${S.thi.i}"]`).forEach(n => n.classList.toggle("lam", xongCau(v))); const d = $("#da-lam"); if (d) d.textContent = daLam(); const x = $("#tt-ts"); if (x) { x.value = S.thi.tl.filter(xongCau).length; $("#xong-ts").textContent = x.value + "/" + x.max; } }
@@ -1312,7 +1316,7 @@ MAN.dedutsa = de => {
 };
 MAN.dedu = de => {
   if (de.startsWith("tsa")) return MAN.dedutsa(de);
-  const L = luotDo(), do_ = L && (L.de === de), kh = S.thi && !(do_ && idLuot(L).includes(S.thi.de)), c = S.chonP3 = S.chonP3 || nho.doc("p3." + S.nguoi.uid, { l: "", m: "" }), f = S.td.de[de + "f"], ok = c.l === "a" || c.l === "k" && c.m.length === 3;
+  const L = luotDo(), do_ = L && (L.de === de), kh = S.thi && !(do_ && idLuot(L).includes(S.thi.de)), c = chonP3(), f = S.td.de[de + "f"], ok = c.l === "a" || c.l === "k" && c.m.length === 3;
   const o = (t, x, cd) => `<div class="phanthi"><i aria-hidden="true">✓</i><span><b>${t}</b><small>${x}</small></span><em>${cd}</em></div>`;
   const le = [[de, "Toán", "50 câu, 75 phút"], [de + "v", "Văn", "50 câu, 60 phút"], [de + "a", "Tiếng Anh", "50 câu, 60 phút"], ...(c.m.length === 3 ? [[de + "k" + c.m, "Khoa học", chuMon(c.m)]] : [])];
   return khung(`${lui("Danh sách đề")}<h1>Đề luyện HSA số ${de.slice(3)}</h1><p>150 câu, 195 phút, mỗi câu đúng 1 điểm</p>`,
@@ -1320,7 +1324,7 @@ MAN.dedu = de => {
     (do_ || kh ? `<div class="luuy">${kh ? `Em đang làm dở ${thoat((metaDe(S.thi.de) || { ten: "một đề" }).ten.toLowerCase())}. Nộp đề đó trước khi thi.` : `Em đang thi dở đề này, tới ${TEN3[L.i].toLowerCase()}: ${thoat(PHAN_HSA[L.i === 0 ? "t" : L.i === 1 ? "v" : L.mon[0]].ten)}.`}</div><button class="nut rong" data-a="${kh ? "thiTiep" : "luotTiep"}">Làm tiếp</button>${do_ && !kh ? `<button class="nut phu rong" style="margin-top:10px" data-a="luotBo">Bỏ lượt thi này</button>` : ""}` :
     `<h3 class="muc3">Phần bắt buộc</h3>${o("Phần 1. Toán học và xử lí số liệu", "50 câu, 75 phút", "Có sẵn")}${o("Phần 2. Văn học - Ngôn ngữ", "50 câu, 60 phút", "Có sẵn")}
 <h3 class="muc3">Phần 3, em chọn một</h3><div class="chonp3" role="radiogroup" aria-label="Chọn phần 3">${[["k", "Khoa học", "Chọn 3 trong 5 môn"], ["a", "Tiếng Anh", "50 câu, 60 phút"]].map(([k, t, x]) => `<button role="radio" aria-checked="${c.l === k}" data-a="chonP3" data-v="${k}"><b>${t}</b><small>${x}</small></button>`).join("")}</div>
-${c.l === "k" ? `<p class="mo" style="margin:14px 0 8px">Đã chọn ${c.m.length}/3 môn${c.m.length === 3 ? ". Muốn đổi thì bỏ bớt một môn." : ""}</p><div class="chonmon">${Object.entries(MON_KH).map(([k, t]) => `<button data-a="chonMon" data-v="${k}" aria-pressed="${c.m.includes(k)}" ${c.m.length === 3 && !c.m.includes(k) ? "disabled" : ""}><i aria-hidden="true">${c.m.includes(k) ? "✓" : ""}</i>${t}</button>`).join("")}</div>` : ""}
+${c.l === "k" ? oMonKH(c.m) : ""}
 <button class="nut rong" style="margin-top:18px" data-a="luotMoi" data-v="${de}" ${ok ? "" : "disabled"}>${ok ? "Bắt đầu thi đủ 3 phần" : c.l === "k" ? `Chọn thêm ${3 - c.m.length} môn` : "Chọn phần 3 để bắt đầu"}</button>
 <ul class="mo" style="margin-top:14px"><li>Làm lần lượt từng phần, nộp phần trước rồi mới sang phần sau.</li><li>Giữa hai phần em được nghỉ, đồng hồ chỉ chạy khi em bấm bắt đầu phần tiếp theo.</li><li>Câu sai không bị trừ điểm. Làm xong cả ba phần mới xem điểm.</li></ul>`) +
     (f ? `<p style="margin-top:16px">Điểm cả bài cao nhất: <b class="dung">${f.tot}/150</b></p>${ketLuot(de) ? `<button class="nut phu rong" data-a="kqLuot" data-v="${de}">Xem lại bài thi gần nhất</button>` : ""}` : ""));
@@ -1346,7 +1350,7 @@ function xongPhan(id, diem) {
 }
 const vaoPhan = id => canDe(id, () => { S.thi = { de: id, i: 0, tl: [], co: [], het: Date.now() + metaDe(id).phut * 60000 }; luuThi(); di("thi", {}, true); });
 const LAM_DU = {
-  kieuHSA(v) { nho.ghi((kyKhoi(S.khoi) === "tsa" ? "mon1t." : "mon1.") + S.nguoi.uid, v); ve(); },
+  kieuHSA(v) { nho.ghi((kyKhoi(S.khoi) === "tsa" ? "mon1t." : "mon1.") + S.nguoi.uid, v); const c = chonP3(); if (v === "k" && kyKhoi(S.khoi) === "hsa" && !c.m) { c.m = "lhs"; nho.ghi("p3." + S.nguoi.uid, c); } ve(); },
   chonP3(v) { S.chonP3.l = v; nho.ghi("p3." + S.nguoi.uid, S.chonP3); ve(); },
   chonMon(v) { const c = S.chonP3, m = new Set(c.m); m.has(v) ? m.delete(v) : m.size < 3 && m.add(v); c.m = Object.keys(MON_KH).filter(k => m.has(k)).join(""); nho.ghi("p3." + S.nguoi.uid, c); ve(); },
   luotMoi(v) { if (v.startsWith("tsa")) return canDe(v + "k", () => canDe(v, () => { nho.ghi("luot." + S.nguoi.uid, { de: v, mon: "k", i: 0, kq: [] }); vaoPhan(v); })); const c = S.chonP3; canDe(v + "v", () => canDe(v, () => { nho.ghi("luot." + S.nguoi.uid, { de: v, mon: c.l === "a" ? "a" : "k" + c.m, i: 0, kq: [] }); vaoPhan(v); })); },
