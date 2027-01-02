@@ -72,7 +72,7 @@ addEventListener("popstate", e => {
 const TAB = () => S.nguoi.gv ? [["hoc", "Bài học"], ["lop", "Lớp"], ["nd", "Nội dung"], ["tk", "Tài khoản"]] : [["hoc", "Học"], ["on", "Ôn câu sai"], ["tiendo", "Tiến độ"], ["tk", "Tài khoản"]];
 const khung = (dau, than, day = true) => `<header class="bang"><div>${dau}</div></header><main class="khung">${day && S.moi ? `<button class="luuy tl" data-a="napMoi"><b>App có bản mới</b><br>Bấm vào đây để cập nhật.</button>` : ""}${than}</main>` +
   (day ? `<nav class="day">${TAB().map(([k, t]) => `<button data-a="tab" data-v="${k}" ${S.man.ten === k ? 'aria-current="page"' : ""}>${bt(k)}${t}${k === "lop" && soViec() ? `<i class="so-cho" aria-label="${soViec()} việc cần xem">${soViec()}</i>` : ""}</button>`).join("")}</nav>` : "");
-const soViec = () => (S.cho || []).length + (S.dsDon || []).length + (S.hoi ? gomHoi().length : 0) + dxCho().length;
+const soViec = () => (S.cho || []).length + donCho().length + (S.hoi ? gomHoi().length : 0) + dxCho().length;
 const lui = t => `<button class="lui" data-a="lui">‹ ${t}</button>`;
 
 /* ---------- Các màn hình ---------- */
@@ -115,7 +115,7 @@ const MAN = {
     const ten = (S.hoSo ? S.hoSo.ten : S.nguoi.ten).trim().split(/\s+/).pop(), n = chuoiNgay();
     const loi = S.nguoi.gv ? "Thầy xem app đúng như học sinh thấy." : n > 1 ? `Em đã học ${n} ngày liên tiếp.` : S.td.ngay.length ? "Hôm nay làm một bài nhé." : "Chọn một bài để bắt đầu.", nhacHan = !S.nguoi.gv && S.hoSo.han && conNgay(S.hoSo.han) <= 15 ? `<div class="luuy">Tài khoản của em còn ${conNgay(S.hoSo.han)} ngày. Em nhắn thầy để gia hạn.</div>` : "";
     return khung(`<div class="chao"><img src="logo-nho.png" alt="" width="56" height="56"><div><h1>${S.nguoi.gv ? thoat(APP) : "Chào " + thoat(ten)}</h1><p>${loi}</p></div></div>${chonKhoi()}`,
-      veCNBao() + nhacHan + veDXBao() + veThiDo() + veHSGDo() + veGSDau() + veKS("tren") + veHomNay() + veKS("duoi") + veThiDua() + veBangGoi() + `<div class="tab" role="tablist">${(laOT(S.khoi) ? [["cd", "Ôn theo chuyên đề"], ["de", "Đề ôn tập"]] : [["bai", "Bài học"], ["1", "Học kì 1"], ["2", "Học kì 2"], ["hsg", "Ôn HSG"]]).map(([k, t]) => `<button role="tab" data-a="${laOT(S.khoi) ? "tabhsa" : "tabhk"}" data-v="${k}" aria-selected="${k === (laOT(S.khoi) ? S.hsa : S.hk)}">${t}</button>`).join("")}</div>` + (laOT(S.khoi) && S.hsa === "de" ? dsDe() : !laOT(S.khoi) && S.hk === "hsg" ? veHSG(S.khoi) : !laOT(S.khoi) && S.hk !== "bai" ? dsHK(S.khoi, S.hk) : ch.map((c, ci) => {
+      veCNBao() + nhacHan + veHPGV() + veTinEm() + veDXBao() + veThiDo() + veHSGDo() + veGSDau() + veKS("tren") + veHomNay() + veKS("duoi") + veThiDua() + veBangGoi() + `<div class="tab" role="tablist">${(laOT(S.khoi) ? [["cd", "Ôn theo chuyên đề"], ["de", "Đề ôn tập"]] : [["bai", "Bài học"], ["1", "Học kì 1"], ["2", "Học kì 2"], ["hsg", "Ôn HSG"]]).map(([k, t]) => `<button role="tab" data-a="${laOT(S.khoi) ? "tabhsa" : "tabhk"}" data-v="${k}" aria-selected="${k === (laOT(S.khoi) ? S.hsa : S.hk)}">${t}</button>`).join("")}</div>` + (laOT(S.khoi) && S.hsa === "de" ? dsDe() : !laOT(S.khoi) && S.hk === "hsg" ? veHSG(S.khoi) : !laOT(S.khoi) && S.hk !== "bai" ? dsHK(S.khoi, S.hk) : ch.map((c, ci) => {
         const trong = ds.filter(b => b.chuong === c), khoa = S.khoi + c, mo = S.mo[khoa] ?? (ci === chMo);
         return `<h2 class="chuong"><button data-a="chuong" data-v="${thoat(khoa)}" aria-expanded="${mo}"><span>${thoat(c)}</span><small>${trong.length} bài</small></button></h2>` + (mo ? `<div class="trong-chuong">` + trong.map(b => {
           const k = S.td.bai[b.id], p = k && b.cau.length ? Math.min(100, pt(k.tot, b.cau.length)) : 0;
@@ -1542,7 +1542,7 @@ const LAM = {
   tabbai(v) { S.man.tab = v; ve(); },
   lui() {
     const m = S.man.ten;
-    if (m === "goi") di("hoc"); else if (m === "tragoi") di("goi");
+    if (m === "goi" || m === "hocphi") di("hoc"); else if (m === "tragoi") di("goi");
     else if (LUI_HSG[m]) LUI_HSG[m]();
     else if (m === "lam") { const L = S.lt; luuTD(true); L.ve ? di(L.ve.ten, { ...L.ve }) : L.on ? di("on") : di("bai", { id: L.id }); }
     else if (m === "hoi") { S.suaTL = null; S.nguoi.gv ? LAM.tab("lop") : di("on"); }

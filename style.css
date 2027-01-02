@@ -274,3 +274,5 @@ fieldset.o{border:0;padding:0;margin:0 0 16px}fieldset.o legend{font-weight:600;
 .can-mua{text-align:center;padding:22px 16px}.can-mua .o-khoa{margin:0 auto 12px}.can-mua ul{display:inline-block;text-align:left;margin:12px 0 16px}
 .don{display:grid;gap:3px;padding:14px 0;border-top:1px solid var(--ke)}.don .hang{margin-top:8px}
 .ma-qr{display:block;width:240px;height:240px;margin:14px auto 8px;border-radius:12px;background:#fff;image-rendering:pixelated}
+#tin-hp{position:fixed;z-index:9;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 20px));background:var(--mat);color:var(--chu);border:2px solid var(--vang);border-radius:16px;padding:14px 16px;box-shadow:0 8px 28px rgb(0 0 0/.3);display:grid;gap:4px}
+#tin-hp b{font-size:17px;line-height:1.35}#tin-hp span{font-size:14px;color:var(--mo)}#tin-hp .hang{margin-top:8px}

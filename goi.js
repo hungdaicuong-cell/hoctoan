@@ -108,14 +108,45 @@ const anhQR = (soTien, nd) => { const q = qrcode(0, "M"); q.addData(chuoiQR(soTi
 const maCK = () => "TOAN " + String([...S.nguoi.email].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9000, 7) + 1000);
 const veDonEm = () => `<div class="the"><h3>Đang chờ thầy mở gói</h3><dl class="ck"><dt>Gói</dt><dd>${thoat(tenGoi(S.don.goi))}</dd><dt>Số tiền</dt><dd>${tien(S.don.tien)}</dd><dt>Nội dung</dt><dd>${thoat(S.don.ma)}</dd><dt>Em báo lúc</dt><dd>${new Date(S.don.t).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "numeric" })}</dd></dl><button class="nut phu" data-a="boDon">Em báo nhầm, hủy</button></div>`;
 const veGoiTK = () => !THU_PHI || S.nguoi.gv ? "" : `<section class="the" style="margin-top:18px"><h3>Gói học của em</h3>${Object.keys(GOI).filter(hanGoi).map(g => `<p style="margin:8px 0 0"><b>${GOI[g].ten}</b><br><span class="${conGoi(g) ? "mo" : "sai"}">${conGoi(g) ? "Mở đến" : "Hết hạn từ"} ${ngayVN(hanGoi(g))}</span></p>`).join("") || '<p class="mo" style="margin-top:6px">Em đang học phần miễn phí.</p>'}<button class="nut phu rong" style="margin-top:12px" data-a="xemGoi">Xem các gói học</button></section>`;
+/* Một lần báo chuyển khoản: { id, uid, ten, lop, goi, tien, ma, t, x }. x có khi thầy đã xử lí: { t, kq: "mo" hoặc "chua" } */
+const donCho = () => (S.dsDon || []).filter(d => !d.x);
 async function taiDon(u) {
-  S.don = null; S.dsDon = null; S.chonGoi = []; if (!THU_PHI || !u) return;
-  if (u.gv) { S.dsDon = await Kho.dsDon(); return; }
-  S.don = (await Kho.dsDon()).find(d => d.uid === u.uid) || null;
+  S.don = null; S.donXong = null; S.dsDon = null; S.chonGoi = []; anTin(); if (!THU_PHI || !u) return;
+  const ds = await Kho.dsDon(); if (u.gv) { S.dsDon = ds; setTimeout(hienTin); return; }
+  nhanDonEm(ds, u);
 }
+function nhanDonEm(ds, u) { const em = ds.filter(d => d.uid === u.uid); S.don = em.find(d => !d.x) || null; S.donXong = em.filter(d => d.x && d.x.t > nho.doc("xemhp." + u.uid, 0)).sort((a, b) => b.x.t - a.x.t)[0] || null; }
+const veTinEm = () => { const d = THU_PHI && !S.nguoi.gv && S.donXong; return !d ? "" : `<div class="luuy"><b>${d.x.kq === "mo" ? `Thầy đã mở gói ${thoat(tenGoi(d.goi))}` : "Thầy chưa thấy tiền chuyển khoản của em"}</b><p style="margin:4px 0 12px">${d.x.kq === "mo" ? "Em vào học được rồi, dùng 1 năm." : `Số tiền ${tien(d.tien)}, nội dung ${thoat(d.ma)}. Em xem lại đã chuyển chưa rồi báo lại, hoặc nhắn thầy.`}</p><button class="nut phu" data-a="daXemHP">Đã hiểu</button></div>`; };
 
 /* ---------- Thầy ---------- */
-const veDonGV = () => { const ds = THU_PHI && S.dsDon || []; return !ds.length ? "" : `<section class="the" style="margin-bottom:18px"><h3>Chờ mở gói (${ds.length})</h3><p class="mo">Các em này báo đã chuyển khoản. Thầy so số tiền và nội dung với tin nhắn ngân hàng rồi mở.</p>${ds.map(d => `<div class="don"><b>${thoat(d.ten)}</b><span class="mo">Lớp ${thoat(d.lop)}, báo lúc ${new Date(d.t).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "numeric" })}</span><span>${thoat(tenGoi(d.goi))}: <b>${tien(d.tien)}</b></span><span>Nội dung: <b>${thoat(d.ma)}</b></span><div class="hang"><button class="nut" data-a="nhanTien" data-v="${thoat(d.id)}">Đã nhận tiền, mở gói</button><button class="nut phu" data-a="chuaTien" data-v="${thoat(d.id)}">Chưa nhận được</button></div></div>`).join("")}</section>`; };
+const gioHP = t => new Date(t).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "numeric" });
+const veDonGV = () => { const ds = THU_PHI ? donCho() : []; return !ds.length ? "" : `<section class="the" style="margin-bottom:18px"><h3>Báo đã chuyển tiền (${ds.length})</h3><p class="mo">App chỉ biết em đã bấm báo. Thầy so số tiền và nội dung với tin nhắn ngân hàng rồi hãy mở.</p>${ds.slice().sort((a, b) => b.t - a.t).map(d => `<div class="don"><b>${thoat(d.ten)}</b><span class="mo">Lớp ${thoat(d.lop)}, báo lúc ${gioHP(d.t)}</span><span>${thoat(tenGoi(d.goi))}: <b>${tien(d.tien)}</b></span><span>Nội dung: <b>${thoat(d.ma)}</b></span><div class="hang"><button class="nut" data-a="nhanTien" data-v="${thoat(d.id)}">Đã nhận tiền, mở gói</button><button class="nut phu" data-a="chuaTien" data-v="${thoat(d.id)}">Chưa nhận được</button></div></div>`).join("")}</section>`; };
+/* Thẻ ở trang đầu của thầy */
+const veHPGV = () => { if (!THU_PHI || !S.nguoi.gv) return ""; const ds = donCho().sort((a, b) => b.t - a.t), d = ds[0]; return `<button class="the dai-goi" style="margin-top:0" data-a="moHP"><span><b>${d ? `${ds.length} em báo đã chuyển tiền` : "Học phí"}</b><small>${d ? `Mới nhất: ${thoat(d.ten)}, ${thoat(tenGoi(d.goi))}, ${tien(d.tien)}.` : "Chưa có em nào đang chờ mở gói."}</small></span>${d ? "<i>Xem</i>" : "›"}</button>`; };
+MAN_GOI.hocphi = () => {
+  const xong = (S.dsDon || []).filter(d => d.x).sort((a, b) => b.x.t - a.x.t), n = new Date(), thang = xong.filter(d => { const t = new Date(d.x.t); return d.x.kq === "mo" && t.getMonth() === n.getMonth() && t.getFullYear() === n.getFullYear(); });
+  return khung(`${lui("Trang chính")}<h1>Học phí</h1><p>Tháng ${n.getMonth() + 1}: đã mở ${thang.length} lượt, ${tien(thang.reduce((s, d) => s + d.tien, 0))}.</p>`,
+    (veDonGV() || '<div class="the"><h3>Không có em nào đang chờ</h3><p class="mo" style="margin-top:6px">Khi có em báo đã chuyển tiền, tin hiện ngay trên app của thầy.</p></div>') +
+    (xong.length ? `<h2 class="muc">Đã xử lí</h2>${xong.slice(0, 50).map(d => `<div class="dong"><div><b>${thoat(d.ten)}</b><br><span class="mo">${thoat(tenGoi(d.goi))}, ${gioHP(d.x.t)}</span></div><span class="${d.x.kq === "mo" ? "dung" : "sai"}">${d.x.kq === "mo" ? tien(d.tien) : "Chưa có tiền"}</span></div>`).join("")}` : ""));
+};
+/* Tin nổi ở đầu màn hình: hiện khi có em mới báo, ở lại cho đến khi thầy bấm */
+const anTin = () => { const o = document.getElementById("tin-hp"); if (o) o.remove(); };
+function hienTin() {
+  anTin(); if (!S.nguoi || !S.nguoi.gv || S.man.ten === "hocphi") return;
+  const moi = donCho().filter(d => d.t > nho.doc("xemhp.gv", 0)).sort((a, b) => b.t - a.t), d = moi[0]; if (!d) return;
+  const o = document.createElement("div"); o.id = "tin-hp"; o.setAttribute("role", "status");
+  o.innerHTML = `<b>${thoat(d.ten)} báo đã chuyển ${tien(d.tien)}</b><span>Gói ${thoat(tenGoi(d.goi))}, nội dung ${thoat(d.ma)}${moi.length > 1 ? `. Còn ${moi.length - 1} tin khác` : ""}</span><div class="hang"><button class="nut" data-a="moHP">Xem và mở gói</button><button class="nut phu" data-a="boTin">Để sau</button></div>`;
+  document.body.append(o);
+}
+const daXemTin = () => { nho.ghi("xemhp.gv", Math.max(0, ...donCho().map(d => d.t))); anTin(); };
+/* Đang mở app thì cứ 15 giây hỏi lại một lần, không vẽ lại khi đang gõ dở */
+async function hoiTin() {
+  const u = S.nguoi; if (!THU_PHI || !u || document.hidden || !u.gv && !S.don) return;
+  const ds = await Kho.dsDon(), ve1 = () => { if (!$("#phu").innerHTML && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName)) { const y = scrollY; ve(); scrollTo(0, y); } }; if (S.nguoi !== u) return;
+  if (u.gv) { const ma = x => (x || []).map(d => d.id + !!d.x).join(); if (ma(ds) === ma(S.dsDon)) return; S.dsDon = ds; if (["hoc", "lop", "hocphi"].includes(S.man.ten)) ve1(); hienTin(); }
+  else { nhanDonEm(ds, u); if (!S.don) { S.hoSo = await Kho.hoSo() || S.hoSo; if (["hoc", "goi", "bai"].includes(S.man.ten)) ve1(); if (S.donXong && S.donXong.x.kq === "mo") bao(`Thầy đã mở gói ${tenGoi(S.donXong.goi)}.`); } }
+}
+if (THU_PHI) { setInterval(() => hoiTin().catch(() => { }), 15000); addEventListener("visibilitychange", () => hoiTin().catch(() => { })); }
 const chuGoiHS = x => { const g = x.goi || {}, ds = Object.keys(GOI).filter(k => g[k]); return ds.length ? ds.map(k => `<span class="${g[k] > Date.now() ? "dung" : "sai"}">${GOI[k].ten} ${g[k] > Date.now() ? "đến" : "hết hạn"} ${ngayVN(g[k])}</span>`).join(", ") + ". " : "Đang học thử. "; };
 function hopGoi(uid) {
   const h = S.hs.find(x => x.uid === uid), g = h.goi || {};
@@ -129,8 +160,10 @@ const LAM_GOI = {
   chepCK: () => chep(maCK(), "Đã chép nội dung chuyển khoản."),
   async guiDon() { const goi = [...S.chonGoi], h = S.hoSo; S.don = { id: "d" + Date.now(), uid: S.nguoi.uid, ten: h.ten, lop: h.lop, goi, tien: goi.reduce((s, g) => s + GOI[g].gia, 0), ma: maCK(), t: Date.now() }; await Kho.ghiDon(S.don); S.chonGoi = []; di("goi", {}, true); bao("Đã báo thầy. Thầy mở gói thì em học được ngay."); },
   boDon: () => xacNhan("Hủy báo chuyển khoản này?", "Hủy báo", async () => { await Kho.xoaDon(S.don.id); S.don = null; ve(); }),
-  async nhanTien(v) { const d = S.dsDon.find(x => x.id === v); for (const g of d.goi) await Kho.datGoi(d.uid, g, 1); await Kho.xoaDon(v); S.dsDon = S.dsDon.filter(x => x !== d); if (S.man.ma) taiHS(S.man.ma); else ve(); bao(`Đã mở gói ${tenGoi(d.goi)} cho ${d.ten}, dùng đến ${ngayVN(themNam(0))}.`); },
-  chuaTien(v) { const d = S.dsDon.find(x => x.id === v); xacNhan(`Chưa thấy tiền của ${d.ten}? Báo này sẽ bỏ khỏi danh sách, em đó báo lại được.`, "Bỏ khỏi danh sách", async () => { await Kho.xoaDon(v); S.dsDon = S.dsDon.filter(x => x !== d); ve(); }); },
+  async nhanTien(v) { const d = S.dsDon.find(x => x.id === v); for (const g of d.goi) await Kho.datGoi(d.uid, g, 1); await Kho.xongDon(v, "mo"); S.dsDon = await Kho.dsDon(); hienTin(); if (S.man.ma) taiHS(S.man.ma); else ve(); bao(`Đã mở gói ${tenGoi(d.goi)} cho ${d.ten}, dùng đến ${ngayVN(themNam(0))}.`); },
+  chuaTien(v) { const d = S.dsDon.find(x => x.id === v); xacNhan(`Chưa thấy tiền của ${d.ten}? App sẽ nhắn em đó kiểm tra lại. Em đó báo lại được.`, "Nhắn em kiểm tra", async () => { await Kho.xongDon(v, "chua"); S.dsDon = await Kho.dsDon(); ve(); hienTin(); }); },
+  moHP() { daXemTin(); S.man.ma = null; di("hocphi"); }, boTin: () => daXemTin(),
+  daXemHP() { nho.ghi("xemhp." + S.nguoi.uid, Date.now()); S.donXong = null; ve(); },
   goiHS: v => hopGoi(v),
   async batGoi(v) { const [u, g] = v.split("|"), h = S.hs.find(x => x.uid === u); h.goi = await Kho.datGoi(u, g, 1); ve(); hopGoi(u); bao(`Đã mở ${GOI[g].ten} cho ${h.ten}.`); },
   async tatGoi(v) { const [u, g] = v.split("|"), h = S.hs.find(x => x.uid === u); h.goi = await Kho.datGoi(u, g, 0); ve(); hopGoi(u); bao(`Đã tắt ${GOI[g].ten} của ${h.ten}.`); }
@@ -141,8 +174,9 @@ if (THU_PHI) {
   const mauGoi = () => ({ m0: { t11: themNam(0), hsa: themNam(0) }, m1: { t11: Date.now() - 3 * 864e5 }, m2: {}, m3: { tb: themNam(0) } }), hsCu = KhoThu.hocSinh;
   Object.assign(KhoThu, {
     async dsDon() { return nho.doc("thu.don", [{ id: "dm1", uid: "m2", ten: "Học sinh mẫu 3", lop: "TOAN11A1", goi: ["t11"], tien: GOI.t11.gia, ma: "TOAN 2718", t: Date.now() - 36e5 }]); },
-    async ghiDon(d) { nho.ghi("thu.don", [...(await this.dsDon()).filter(x => x.uid !== d.uid), d]); },
+    async ghiDon(d) { nho.ghi("thu.don", [...(await this.dsDon()).filter(x => x.uid !== d.uid || x.x), d]); },
     async xoaDon(id) { nho.ghi("thu.don", (await this.dsDon()).filter(x => x.id !== id)); },
+    async xongDon(id, kq) { nho.ghi("thu.don", (await this.dsDon()).map(x => x.id === id ? { ...x, x: { t: Date.now(), kq } } : x)); },
     /* nam = 1: thêm một năm, 0: tắt. Trả về các gói hiện có của em đó */
     async datGoi(uid, g, nam) {
       const ca = nho.doc("thu.goi", mauGoi()), h = nho.doc("thu.hoso", {}), cua = { ...(uid === "hs" ? h.goi : ca[uid]) };
