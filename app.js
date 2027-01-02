@@ -96,10 +96,10 @@ const MAN = {
       : trongZalo()
         ? `<div class="luuy"><b>Mở bằng Chrome hoặc Safari để đăng nhập</b><br>Google không cho đăng nhập Gmail trong Zalo hay Facebook. Bấm dấu ⋯ ở góc màn hình, chọn “Mở bằng trình duyệt”, hoặc chép link dưới đây.</div><button class="nut rong" data-a="chepLink">Chép link app</button>`
         : `<button class="nut rong" data-a="vao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></svg>Đăng nhập bằng Gmail</button>`;
-    return `<div class="cua"><div class="duoi"><img class="logo" src="logo.png" alt="Logo Thầy Hưng CMA" width="230" height="230"><h1>${thoat(APP)}</h1><p>Tự học Toán 10, 11, 12 từ cơ bản và luyện đề HSA, TSA, THPT có bấm giờ.</p>${nut}<p class="chan"><a class="lk" href="chinh-sach.html">Chính sách bảo mật</a></p></div></div>`;
+    return `<div class="cua"><div class="duoi"><img class="logo" src="logo.png" alt="Logo Thầy Hưng CMA" width="230" height="230"><h1>${thoat(APP)}</h1><p>Tự học Toán 10, 11, 12 từ cơ bản và luyện đề HSA, TSA, THPT có bấm giờ.</p>${veCNVao()}${nut}<p class="chan"><a class="lk" href="chinh-sach.html">Chính sách bảo mật</a></p></div></div>`;
   },
   dangky() {
-    return `<header class="bang"><div><h1>Chào em!</h1><p>Điền một lần, lần sau mở app là học luôn.</p></div></header><main class="khung"><form data-f="dangky">
+    return `<header class="bang"><div><h1>Chào em!</h1><p>Điền một lần, lần sau mở app là học luôn.</p></div></header><main class="khung">${veCNNham()}<form data-f="dangky">
 <label class="o"><span>Họ và tên</span><input type="text" id="dk-ten" required minlength="2" maxlength="60" autocomplete="name" value="${thoat(S.nguoi.ten)}"></label>
 <label class="o"><span>Mã lớp thầy gửi</span><input type="text" id="dk-lop" required maxlength="20" autocapitalize="characters" autocomplete="off">${DUNG_THU ? "<small>Bản dùng thử: nhập TOAN11A1</small>" : ""}</label>
 <div class="the"><h3>App lưu những gì?</h3><p style="margin-top:6px">Họ tên, địa chỉ Gmail, lớp và kết quả luyện tập, để thầy theo dõi việc học. Bạn cùng lớp chỉ thấy tên và điểm chăm học trên bảng thi đua, em có thể ẩn tên bất cứ lúc nào.${CO_GIA_SU ? " Gia sư trong app là máy (AI), không phải người. Thầy có thể xem lại câu hỏi em gửi gia sư." : ""} Em có thể tự xóa tài khoản và dữ liệu trong mục Tài khoản.</p><p style="margin-top:8px"><a class="lk" href="chinh-sach.html">Đọc chính sách bảo mật</a></p></div>
@@ -115,7 +115,7 @@ const MAN = {
     const ten = (S.hoSo ? S.hoSo.ten : S.nguoi.ten).trim().split(/\s+/).pop(), n = chuoiNgay();
     const loi = S.nguoi.gv ? "Thầy xem app đúng như học sinh thấy." : n > 1 ? `Em đã học ${n} ngày liên tiếp.` : S.td.ngay.length ? "Hôm nay làm một bài nhé." : "Chọn một bài để bắt đầu.", nhacHan = !S.nguoi.gv && S.hoSo.han && conNgay(S.hoSo.han) <= 15 ? `<div class="luuy">Tài khoản của em còn ${conNgay(S.hoSo.han)} ngày. Em nhắn thầy để gia hạn.</div>` : "";
     return khung(`<div class="chao"><img src="logo-nho.png" alt="" width="56" height="56"><div><h1>${S.nguoi.gv ? thoat(APP) : "Chào " + thoat(ten)}</h1><p>${loi}</p></div></div>${chonKhoi()}`,
-      nhacHan + veDXBao() + veThiDo() + veHSGDo() + veGSDau() + veKS("tren") + veHomNay() + veKS("duoi") + veThiDua() + `<div class="tab" role="tablist">${(laOT(S.khoi) ? [["cd", "Ôn theo chuyên đề"], ["de", "Đề ôn tập"]] : [["bai", "Bài học"], ["1", "Học kì 1"], ["2", "Học kì 2"], ["hsg", "Ôn HSG"]]).map(([k, t]) => `<button role="tab" data-a="${laOT(S.khoi) ? "tabhsa" : "tabhk"}" data-v="${k}" aria-selected="${k === (laOT(S.khoi) ? S.hsa : S.hk)}">${t}</button>`).join("")}</div>` + (laOT(S.khoi) && S.hsa === "de" ? dsDe() : !laOT(S.khoi) && S.hk === "hsg" ? veHSG(S.khoi) : !laOT(S.khoi) && S.hk !== "bai" ? dsHK(S.khoi, S.hk) : ch.map((c, ci) => {
+      veCNBao() + nhacHan + veDXBao() + veThiDo() + veHSGDo() + veGSDau() + veKS("tren") + veHomNay() + veKS("duoi") + veThiDua() + `<div class="tab" role="tablist">${(laOT(S.khoi) ? [["cd", "Ôn theo chuyên đề"], ["de", "Đề ôn tập"]] : [["bai", "Bài học"], ["1", "Học kì 1"], ["2", "Học kì 2"], ["hsg", "Ôn HSG"]]).map(([k, t]) => `<button role="tab" data-a="${laOT(S.khoi) ? "tabhsa" : "tabhk"}" data-v="${k}" aria-selected="${k === (laOT(S.khoi) ? S.hsa : S.hk)}">${t}</button>`).join("")}</div>` + (laOT(S.khoi) && S.hsa === "de" ? dsDe() : !laOT(S.khoi) && S.hk === "hsg" ? veHSG(S.khoi) : !laOT(S.khoi) && S.hk !== "bai" ? dsHK(S.khoi, S.hk) : ch.map((c, ci) => {
         const trong = ds.filter(b => b.chuong === c), khoa = S.khoi + c, mo = S.mo[khoa] ?? (ci === chMo);
         return `<h2 class="chuong"><button data-a="chuong" data-v="${thoat(khoa)}" aria-expanded="${mo}"><span>${thoat(c)}</span><small>${trong.length} bài</small></button></h2>` + (mo ? `<div class="trong-chuong">` + trong.map(b => {
           const k = S.td.bai[b.id], p = k && b.cau.length ? Math.min(100, pt(k.tot, b.cau.length)) : 0;
@@ -415,6 +415,7 @@ const dsCho = () => (S.cho || []).filter(x => !S.man.ma || x.lop === S.man.ma);
 const veCho = () => { const ds = dsCho(); return !ds.length ? "" : `<section class="the" style="margin-bottom:18px"><h3>Chờ duyệt (${ds.length})</h3><p class="mo">Các em này chưa vào app được cho đến khi thầy duyệt.</p>${ds.map(x => `<div class="dong"><div><b>${thoat(x.ten)}</b><br><span class="mo">${thoat(x.email)}<br>${S.man.ma ? "" : `Lớp ${thoat(x.lop)}, `}đăng ký ${new Date(x.tao).toLocaleDateString("vi-VN")}</span></div><button data-a="tuchoi" data-v="${thoat(x.uid)}" style="color:var(--do)">Từ chối</button><button class="duyet" data-a="duyet" data-v="${thoat(x.uid)}">Duyệt</button></div>`).join("")}${ds.length > 1 ? `<button class="nut rong" style="margin-top:14px" data-a="duyethet">Duyệt tất cả ${ds.length} em</button>` : ""}</section>`; };
 async function taiHS(ma) { S.hs = null; ve(); try { const [h] = await Promise.all([Kho.hocSinh(ma), taiGiao(), taiTD(ma)]); S.hs = h.sort((a, b) => a.ten.trim().split(/\s+/).pop().localeCompare(b.ten.trim().split(/\s+/).pop(), "vi")); } catch (e) { S.hs = []; bao(loiMang(e)); } if (S.man.ma === ma && S.man.ten !== "giao") ve(); }
 async function vaoApp(u) {
+  nhanCN(u);
   S.nguoi = u; S.hoSo = null; S.khoaTK = false; S.cho = null; S.lt = null; S.nhap = {}; S.thi = u ? nho.doc("thi." + u.uid, null) : null; if (S.thi && vanCu(S.thi.de, S.thi)) { S.thi = null; nho.xoa("thi." + u.uid); } S.ds = null; S.tdl = null; S.ks = null;
   if (u) {
     $("#app").innerHTML = '<p class="cho">Đang mở bài học…</p>';
@@ -1563,7 +1564,7 @@ const LAM = {
     if (L.i >= L.ds.length) { if (!L.on) { nho.xoa(khoaBai(L.id)); const k = kb(L.id); k.lan++; k.tot = Math.max(k.tot, L.kq.filter(r => r.dung).length); ghiLT(L.id, L.kq.filter(r => r.dung).length, L.ds.length); } { const d = L.kq.filter(r => r.dung).length, n = L.ds.length; if (L.id) ghiGiao("bai", L.id, d, n); else if (L.ve && L.ve.ten === "chuong") ghiGiao("chuong", L.ve.khoi + "|" + L.ve.ch, d, n); } xongViec(L.id ? "bai" : L.ve && L.ve.ten === "chuong" ? "on" : "sai"); luuTD(true); }
     ve(); scrollTo(0, 0);
   },
-  ...LAM_THI, ...LAM_KS, ...LAM_HOTRO, ...LAM_GIAO, ...LAM_TD, ...LAM_SL, ...LAM_XOA, ...LAM_HS, ...LAM_HSG, ...LAM_DX,
+  ...LAM_THI, ...LAM_KS, ...LAM_HOTRO, ...LAM_GIAO, ...LAM_TD, ...LAM_SL, ...LAM_XOA, ...LAM_HS, ...LAM_HSG, ...LAM_DX, ...LAM_CN,
   moGS, dong: dongPhu, goiy: v => guiGS(v), gui: () => guiGS($("#gs-o").value), boAnh() { S.gs.anh = null; veGS(); },
   async dongy() { const f = S.xn; dongPhu(); try { await f(); } catch (e) { bao(loiMang(e)); } },
   async cai() { S.cai.prompt(); await S.cai.userChoice; S.cai = null; ve(); },

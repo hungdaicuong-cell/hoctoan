@@ -257,3 +257,5 @@ fieldset.o{border:0;padding:0;margin:0 0 16px}fieldset.o legend{font-weight:600;
 .dx-dau{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.dx p{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .nhan{font-size:14px;padding:2px 10px;border-radius:12px;background:var(--o);color:var(--mo)}.nhan.co{background:var(--nhat);color:var(--xanh)}
 .dx textarea.ngan{min-height:64px}.dx-nut{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+/* chuyển sang địa chỉ mới */
+[data-a=chuyenNha],.cn-vao{font-size:15px}.cn-vao{display:block;color:inherit;text-align:center;text-decoration:underline;text-underline-offset:3px}.cua .cn-vao{text-align:center}
