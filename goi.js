@@ -82,10 +82,10 @@ ${re ? `<div class="luuy">Các gói em chọn hết ${tien(tong)}. ${tong < GOI.
 <div class="tong-goi"><span>${chon.length ? `<small>${tenGoi(chon)}</small><b>${tien(tong)}</b>` : "<small>Em chọn gói cần học</small>"}</span><button class="nut" data-a="traGoi" ${chon.length ? "" : "disabled"}>Tiếp tục</button></div>`), !!S.don);
   },
   tragoi() {
-    const chon = S.chonGoi || []; if (S.don || !chon.length) return MAN_GOI.goi();
+    const chon = S.chonGoi || []; if (S.don || !chon.length) return MAN_GOI.goi(); const so = chon.reduce((s, g) => s + GOI[g].gia, 0);
     return khung(`${lui("Các gói học")}<h1>Đóng học phí</h1><p>${tenGoi(chon)}, dùng 1 năm</p>`,
-      `<div class="luuy"><b>Đây là bản thử</b><br>Số tài khoản bên dưới là mẫu. Không chuyển tiền.</div>
-<div class="the"><h3>1. Chuyển khoản cho thầy</h3><dl class="ck"><dt>Ngân hàng</dt><dd>(tên ngân hàng của thầy)</dd><dt>Số tài khoản</dt><dd>0000 0000 0000</dd><dt>Số tiền</dt><dd><b>${tien(chon.reduce((s, g) => s + GOI[g].gia, 0))}</b></dd><dt>Nội dung</dt><dd><b>${maCK()}</b></dd></dl><p class="mo">Ghi đúng nội dung để thầy biết tiền của em nào. Bản chính thức có thêm mã QR, quét là điền sẵn.</p><button class="nut phu" data-a="chepCK">Chép nội dung</button></div>
+      `<div class="luuy"><b>Đây là bản thử</b><br>${TK ? "Tài khoản là thật. Quét để xem app ngân hàng điền sẵn, đừng bấm chuyển tiền." : "Số tài khoản bên dưới là mẫu. Không chuyển tiền."}</div>
+<div class="the"><h3>1. Chuyển khoản cho thầy</h3>${TK ? `<img class="ma-qr" src="${anhQR(so, maCK())}" alt="Mã QR chuyển ${tien(so)} cho ${thoat(TK.ten)}, nội dung ${maCK()}" width="240" height="240"><p class="mo" style="text-align:center">Mở app ngân hàng, quét mã là có sẵn số tiền và nội dung.</p>` : ""}<dl class="ck"><dt>Ngân hàng</dt><dd>${TK ? thoat(TK.nganHang) : "(tên ngân hàng của thầy)"}</dd>${TK ? `<dt>Chủ tài khoản</dt><dd>${thoat(TK.ten)}</dd>` : ""}<dt>Số tài khoản</dt><dd><b>${TK ? thoat(TK.so) : "0000 0000 0000"}</b></dd><dt>Số tiền</dt><dd><b>${tien(so)}</b></dd><dt>Nội dung</dt><dd><b>${maCK()}</b></dd></dl><p class="mo">Ghi đúng nội dung để thầy biết tiền của em nào. Chuyển bằng chính điện thoại này thì chụp màn hình rồi chọn ảnh trong app ngân hàng, hoặc chép hai mục dưới đây.</p><div class="hang">${TK ? `<button class="nut phu" data-a="chepSTK">Chép số tài khoản</button>` : ""}<button class="nut phu" data-a="chepCK">Chép nội dung</button></div></div>
 <div class="the"><h3>2. Báo cho thầy</h3><p style="margin-top:6px">Thầy thấy tiền về thì mở gói. Em nhờ bố mẹ chuyển cũng được.</p><button class="nut rong" data-a="guiDon">Em đã chuyển khoản</button></div>`, false);
   },
   canmua(x) {
@@ -95,6 +95,16 @@ ${re ? `<div class="luuy">Các gói em chọn hết ${tien(tong)}. ${tong < GOI.
       (ds.length ? `<h2 class="muc">Em học thử miễn phí</h2>${ds.map(b => `<button class="bai" data-a="bai" data-v="${thoat(b.id)}"><span class="giua"><b>${thoat(b.ten)}</b><span class="mo">${b.cau.length} câu luyện</span></span>›</button>`).join("")}` : ""));
   }
 };
+/* Tài khoản nhận học phí đọc từ cài đặt taiKhoan: { nganHang, bin, so, ten }. Không ghi số tài khoản trong mã nguồn vì kho này công khai */
+const TK = CH.taiKhoan || null;
+const crcQR = s => { let c = 0xffff; for (const k of s) { c ^= k.charCodeAt(0) << 8; for (let i = 0; i < 8; i++) c = (c & 0x8000 ? c << 1 ^ 0x1021 : c << 1) & 0xffff; } return c.toString(16).toUpperCase().padStart(4, "0"); };
+/* Chuỗi VietQR theo chuẩn Napas: quét là app ngân hàng điền sẵn tài khoản, số tiền, nội dung */
+function chuoiQR(soTien, nd) {
+  const o = (m, v) => m + String(v.length).padStart(2, "0") + v;
+  const s = o("00", "01") + o("01", "12") + o("38", o("00", "A000000727") + o("01", o("00", TK.bin) + o("01", TK.so)) + o("02", "QRIBFTTA")) + o("53", "704") + o("54", String(soTien)) + o("58", "VN") + o("62", o("08", nd)) + "6304";
+  return s + crcQR(s);
+}
+const anhQR = (soTien, nd) => { const q = qrcode(0, "M"); q.addData(chuoiQR(soTien, nd)); q.make(); return q.createDataURL(8, 32); };
 const maCK = () => "TOAN " + String([...S.nguoi.email].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9000, 7) + 1000);
 const veDonEm = () => `<div class="the"><h3>Đang chờ thầy mở gói</h3><dl class="ck"><dt>Gói</dt><dd>${thoat(tenGoi(S.don.goi))}</dd><dt>Số tiền</dt><dd>${tien(S.don.tien)}</dd><dt>Nội dung</dt><dd>${thoat(S.don.ma)}</dd><dt>Em báo lúc</dt><dd>${new Date(S.don.t).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "numeric" })}</dd></dl><button class="nut phu" data-a="boDon">Em báo nhầm, hủy</button></div>`;
 const veGoiTK = () => !THU_PHI || S.nguoi.gv ? "" : `<section class="the" style="margin-top:18px"><h3>Gói học của em</h3>${Object.keys(GOI).filter(hanGoi).map(g => `<p style="margin:8px 0 0"><b>${GOI[g].ten}</b><br><span class="${conGoi(g) ? "mo" : "sai"}">${conGoi(g) ? "Mở đến" : "Hết hạn từ"} ${ngayVN(hanGoi(g))}</span></p>`).join("") || '<p class="mo" style="margin-top:6px">Em đang học phần miễn phí.</p>'}<button class="nut phu rong" style="margin-top:12px" data-a="xemGoi">Xem các gói học</button></section>`;
@@ -115,6 +125,7 @@ const LAM_GOI = {
   xemGoi(v) { S.chonGoi = v ? [v] : S.chonGoi || []; di("goi"); },
   chonGoi(v) { const c = S.chonGoi || []; S.chonGoi = c.includes(v) ? c.filter(x => x !== v) : v === "tb" ? ["tb"] : [...c.filter(x => x !== "tb"), v]; const y = scrollY; ve(); scrollTo(0, y); },
   traGoi: () => di("tragoi"),
+  chepSTK: () => chep(TK.so, "Đã chép số tài khoản."),
   chepCK: () => chep(maCK(), "Đã chép nội dung chuyển khoản."),
   async guiDon() { const goi = [...S.chonGoi], h = S.hoSo; S.don = { id: "d" + Date.now(), uid: S.nguoi.uid, ten: h.ten, lop: h.lop, goi, tien: goi.reduce((s, g) => s + GOI[g].gia, 0), ma: maCK(), t: Date.now() }; await Kho.ghiDon(S.don); S.chonGoi = []; di("goi", {}, true); bao("Đã báo thầy. Thầy mở gói thì em học được ngay."); },
   boDon: () => xacNhan("Hủy báo chuyển khoản này?", "Hủy báo", async () => { await Kho.xoaDon(S.don.id); S.don = null; ve(); }),
