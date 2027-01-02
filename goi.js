@@ -2,7 +2,7 @@
    Đây mới là khóa ở màn hình. Khi thu tiền thật phải cất bài học vào kho có khóa, rồi mới được bật cho bản nối Firebase. */
 "use strict";
 const THU_PHI = DUNG_THU && !!window.THU_PHI;
-/* Học phí một năm, thầy cho ngày 2/1/2027 (gói THPT tạm tính). Trọn bộ = tổng các gói trừ 20%, làm tròn về dạng 99. Đổi giá thì chỉ sửa ở đây */
+/* Học phí một năm, thầy chốt ngày 2/1/2027. Trọn bộ = tổng các gói trừ 20%, làm tròn về dạng 99. Đổi giá thì chỉ sửa ở đây */
 const GOI = {
   t10: { ten: "Toán 10", khoi: "Toán 10", gia: 99000 }, t11: { ten: "Toán 11", khoi: "Toán 11", gia: 99000 }, t12: { ten: "Toán 12", khoi: "Toán 12", gia: 99000 },
   hsa: { ten: "Ôn thi HSA", khoi: "Ôn thi HSA", gia: 199000 }, tsa: { ten: "Ôn thi TSA", khoi: "Ôn thi TSA", gia: 199000 }, thpt: { ten: "Ôn thi THPT", khoi: "Ôn thi THPT", gia: 99000 },
