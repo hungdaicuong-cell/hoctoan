@@ -119,6 +119,12 @@ function so(t) {
   if (!m || (m[2] && +m[2] === 0)) return null;
   return +m[1] / (m[2] ? +m[2] : 1);
 }
+/* Dấu chấm có thể là dấu thập phân hoặc dấu ngăn hàng nghìn: 18.700 đọc được cả hai cách, 1.234.567 và 1.234,5 chỉ có một cách. Trả về mọi cách đọc */
+function docSo(t) {
+  const s = String(t).replace(/[−–]/g, "-").replace(/\s/g, ""), o = [so(s)];
+  if (/^[+-]?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(s)) o.push(so(s.replace(/\./g, "")));
+  return o.filter(v => v !== null);
+}
 /* Câu điền từ: không phân biệt chữ hoa, khoảng trắng thừa, dấu câu ở hai đầu, chỉ số dưới */
 const chuanChu = s => String(s ?? "").normalize("NFKC").toLowerCase().replace(/[−–—]/g, "-").replace(/\s+/g, " ").replace(/^[\s"“”'.,;:]+|[\s"“”'.,;:]+$/g, "");
 function cham(q, tl) {
@@ -126,11 +132,11 @@ function cham(q, tl) {
   if (q.loai === "DS") return tl === q.da;
   if (q.loai === "CN" || q.loai === "KT") return tl === q.da;
   if (q.loai === "DT") return q.da.split("|").some(d => chuanChu(d) === chuanChu(tl));
-  const x = so(tl);
-  return x !== null && q.da.split("|").some(d => Math.abs(so(d) - x) < 1e-9);
+  const x = docSo(tl);
+  return q.da.split("|").some(d => docSo(d).some(a => x.some(v => Math.abs(a - v) < 1e-9)));
 }
 /* Điểm theo quy định thi tốt nghiệp THPT cho câu đúng/sai */
 const yDung = (q, tl) => [...q.da].filter((c, i) => c === tl[i]).length;
 const diemDS = n => [0, 0.1, 0.25, 0.5, 1][n];
 const maYT = u => (String(u).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/) || [])[1] || null;
-if (typeof module !== "undefined") module.exports = { md, docBai, cham, so, yDung, maYT };
+if (typeof module !== "undefined") module.exports = { md, docBai, cham, so, docSo, yDung, maYT };

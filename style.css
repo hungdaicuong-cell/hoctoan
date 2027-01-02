@@ -259,3 +259,5 @@ fieldset.o{border:0;padding:0;margin:0 0 16px}fieldset.o legend{font-weight:600;
 .dx textarea.ngan{min-height:64px}.dx-nut{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
 /* chuyển sang địa chỉ mới */
 [data-a=chuyenNha],.cn-vao{font-size:15px}.cn-vao{display:block;color:inherit;text-align:center;text-decoration:underline;text-underline-offset:3px}.cua .cn-vao{text-align:center}
+/* Chọn nguồn câu sai cần ôn */
+.loc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.loc button{min-height:44px;padding:6px 14px;border:1.5px solid var(--ke);border-radius:22px;background:var(--mat);font-weight:600}.loc button[aria-pressed=true]{background:var(--xanh);color:var(--nen);border-color:var(--xanh)}

@@ -36,10 +36,17 @@ function tronO(a, b, g, moi, giu) {
     else if (!giong(y, z) && (moi || giong(x, z))) a[k] = y;
   }
 }
+/* Danh sách câu sai tối đa 200 câu (theo quy tắc máy chủ). Quá thì bỏ câu cũ nhất, nhưng câu bài học và câu đề thi mỗi bên luôn giữ được ít nhất 100 */
+function gonSai(ds, n = 200) {
+  if (ds.length <= n) return ds;
+  const de = ds.filter(x => x.includes("#")), bai = ds.filter(x => !x.includes("#"));
+  const giu = new Set([...bai.slice(0, Math.max(n / 2, n - de.length)), ...de.slice(0, Math.max(n / 2, n - bai.length))]);
+  return ds.filter(x => giu.has(x));
+}
 function tronTD(a, b, g) {
   const moi = (b.cap || 0) > (a.cap || 0), sa = a.sai || [], sb = b.sai || [];
   for (const k of ["bai", "de"]) { a[k] = a[k] || {}; tronO(a[k], b[k] || {}, g ? g[k] || {} : null, moi, true); }
-  if (g) { const sg = new Set(g.sai || []), ca = new Set(sa), cb = new Set(sb); a.sai = [...sa.filter(x => cb.has(x) || !sg.has(x)), ...sb.filter(x => !ca.has(x) && !sg.has(x))].slice(0, 200); }
+  if (g) { const sg = new Set(g.sai || []), ca = new Set(sa), cb = new Set(sb); a.sai = gonSai([...sa.filter(x => cb.has(x) || !sg.has(x)), ...sb.filter(x => !ca.has(x) && !sg.has(x))]); }
   else a.sai = moi ? [...sb] : sa;
   a.ngay = [...new Set([...(a.ngay || []), ...(b.ngay || [])])].sort().slice(-120); a.cap = Math.max(a.cap || 0, b.cap || 0);
   return a;
