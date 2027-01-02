@@ -257,3 +257,6 @@ fieldset.o{border:0;padding:0;margin:0 0 16px}fieldset.o legend{font-weight:600;
 .dx-dau{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.dx p{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .nhan{font-size:14px;padding:2px 10px;border-radius:12px;background:var(--o);color:var(--mo)}.nhan.co{background:var(--nhat);color:var(--xanh)}
 .dx textarea.ngan{min-height:64px}.dx-nut{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+/* chuyển sang địa chỉ mới */
+.cn h2{font-size:18px;margin-bottom:8px}.cn .nut+.mo{margin-top:12px}.cn>:last-child{margin-bottom:0}.cn-mail{overflow-wrap:anywhere}
+.cn-link{color:inherit;font-weight:600;text-underline-offset:3px;padding:10px 0}
