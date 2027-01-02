@@ -2,11 +2,11 @@
    Đây mới là khóa ở màn hình. Khi thu tiền thật phải cất bài học vào kho có khóa, rồi mới được bật cho bản nối Firebase. */
 "use strict";
 const THU_PHI = DUNG_THU && !!window.THU_PHI;
-/* Học phí mẫu, tính cho 1 năm. Thầy chốt giá thì chỉ sửa ở đây */
+/* Học phí một năm, thầy cho ngày 2/1/2027 (gói THPT tạm tính). Trọn bộ = tổng các gói trừ 20%, làm tròn về dạng 99. Đổi giá thì chỉ sửa ở đây */
 const GOI = {
-  t10: { ten: "Toán 10", khoi: "Toán 10", gia: 300000 }, t11: { ten: "Toán 11", khoi: "Toán 11", gia: 300000 }, t12: { ten: "Toán 12", khoi: "Toán 12", gia: 300000 },
-  hsa: { ten: "Ôn thi HSA", khoi: "Ôn thi HSA", gia: 400000 }, tsa: { ten: "Ôn thi TSA", khoi: "Ôn thi TSA", gia: 400000 }, thpt: { ten: "Ôn thi THPT", khoi: "Ôn thi THPT", gia: 200000 },
-  tb: { ten: "Trọn bộ", khoi: "", gia: 900000 }
+  t10: { ten: "Toán 10", khoi: "Toán 10", gia: 99000 }, t11: { ten: "Toán 11", khoi: "Toán 11", gia: 99000 }, t12: { ten: "Toán 12", khoi: "Toán 12", gia: 99000 },
+  hsa: { ten: "Ôn thi HSA", khoi: "Ôn thi HSA", gia: 199000 }, tsa: { ten: "Ôn thi TSA", khoi: "Ôn thi TSA", gia: 199000 }, thpt: { ten: "Ôn thi THPT", khoi: "Ôn thi THPT", gia: 99000 },
+  tb: { ten: "Trọn bộ", khoi: "", gia: 599000 }
 };
 const LE_GOI = Object.keys(GOI).filter(g => g !== "tb");
 const tien = n => String(n).replace(/\B(?=(\d{3})+$)/g, ".") + "đ";
@@ -74,11 +74,11 @@ function veBangGoi() {
 }
 const MAN_GOI = {
   goi() {
-    const chon = S.chonGoi || (S.chonGoi = []), tong = chon.reduce((s, g) => s + GOI[g].gia, 0), re = !chon.includes("tb") && tong >= GOI.tb.gia;
+    const chon = S.chonGoi || (S.chonGoi = []), tong = chon.reduce((s, g) => s + GOI[g].gia, 0), re = !chon.includes("tb") && tong >= GOI.tb.gia * .95;
     const dong = g => { const c = chon.includes(g), h = hanGoi(g); return `<button class="o-goi ${g === "tb" ? "tron" : ""}" data-a="chonGoi" data-v="${g}" role="checkbox" aria-checked="${c}"><i aria-hidden="true">${c ? "✓" : ""}</i><span><b>${GOI[g].ten}</b><small>${trongGoi(g).join("<br>")}</small>${h ? `<small class="${conGoi(g) ? "dung" : "sai"}">${conGoi(g) ? "Đang mở đến" : "Hết hạn từ"} ${ngayVN(h)}</small>` : ""}</span><strong>${tien(GOI[g].gia)}</strong></button>`; };
     return khung(`${lui("Trang chính")}<h1>Các gói học</h1><p>Mua gói nào học gói đó, dùng 1 năm.</p>`,
-      `<p class="mo">Học phí dưới đây là giá mẫu để xem thử, thầy chưa chốt.</p>` + (S.don ? veDonEm() : `<h2 class="muc">Theo lớp</h2>${["t10", "t11", "t12"].map(dong).join("")}<h2 class="muc">Theo kì thi</h2>${["hsa", "tsa", "thpt"].map(dong).join("")}<h2 class="muc">Học hết mọi phần</h2>${dong("tb")}
-${re ? `<div class="luuy">Các gói em chọn hết ${tien(tong)}. Mua Trọn bộ chỉ ${tien(GOI.tb.gia)}. <button class="nut phu rong" style="margin-top:10px" data-a="chonGoi" data-v="tb">Đổi sang Trọn bộ</button></div>` : ""}
+      (S.don ? veDonEm() : `<h2 class="muc">Theo lớp</h2>${["t10", "t11", "t12"].map(dong).join("")}<h2 class="muc">Theo kì thi</h2>${["hsa", "tsa", "thpt"].map(dong).join("")}<h2 class="muc">Học hết mọi phần</h2>${dong("tb")}
+${re ? `<div class="luuy">Các gói em chọn hết ${tien(tong)}. ${tong < GOI.tb.gia ? `Thêm ${tien(GOI.tb.gia - tong)} là có Trọn bộ, học được tất cả.` : `Mua Trọn bộ chỉ ${tien(GOI.tb.gia)}.`} <button class="nut phu rong" style="margin-top:10px" data-a="chonGoi" data-v="tb">Đổi sang Trọn bộ</button></div>` : ""}
 <div class="tong-goi"><span>${chon.length ? `<small>${tenGoi(chon)}</small><b>${tien(tong)}</b>` : "<small>Em chọn gói cần học</small>"}</span><button class="nut" data-a="traGoi" ${chon.length ? "" : "disabled"}>Tiếp tục</button></div>`), !!S.don);
   },
   tragoi() {
