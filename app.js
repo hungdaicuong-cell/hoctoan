@@ -99,7 +99,7 @@ const MAN = {
     return `<div class="cua"><div class="duoi"><img class="logo" src="logo.png" alt="Logo Thầy Hưng CMA" width="230" height="230"><h1>${thoat(APP)}</h1><p>Tự học Toán 10, 11, 12 từ cơ bản và luyện đề HSA, TSA, THPT có bấm giờ.</p>${veCNVao()}${nut}<p class="chan"><a class="lk" href="chinh-sach.html">Chính sách bảo mật</a></p></div></div>`;
   },
   dangky() {
-    return `<header class="bang"><div><h1>Chào em!</h1><p>Điền một lần, lần sau mở app là học luôn.</p></div></header><main class="khung"><form data-f="dangky">
+    return `<header class="bang"><div><h1>Chào em!</h1><p>Điền một lần, lần sau mở app là học luôn.</p></div></header><main class="khung">${veCNNham()}<form data-f="dangky">
 <label class="o"><span>Họ và tên</span><input type="text" id="dk-ten" required minlength="2" maxlength="60" autocomplete="name" value="${thoat(S.nguoi.ten)}"></label>
 <label class="o"><span>Mã lớp thầy gửi</span><input type="text" id="dk-lop" required maxlength="20" autocapitalize="characters" autocomplete="off">${DUNG_THU ? "<small>Bản dùng thử: nhập TOAN11A1</small>" : ""}</label>
 <div class="the"><h3>App lưu những gì?</h3><p style="margin-top:6px">Họ tên, địa chỉ Gmail, lớp và kết quả luyện tập, để thầy theo dõi việc học. Bạn cùng lớp chỉ thấy tên và điểm chăm học trên bảng thi đua, em có thể ẩn tên bất cứ lúc nào.${CO_GIA_SU ? " Gia sư trong app là máy (AI), không phải người. Thầy có thể xem lại câu hỏi em gửi gia sư." : ""} Em có thể tự xóa tài khoản và dữ liệu trong mục Tài khoản.</p><p style="margin-top:8px"><a class="lk" href="chinh-sach.html">Đọc chính sách bảo mật</a></p></div>
@@ -204,7 +204,7 @@ ${b.rieng ? `<button class="nut do rong" style="margin-top:12px" data-a="xoabai"
       `<label class="o"><span>Nội dung bài</span><textarea class="dai" id="soan" spellcheck="false">${thoat(S.nhap.soan ?? (b ? b.goc : MAU))}</textarea><small>Có thể dán nhiều bài một lần, mỗi bài bắt đầu bằng dòng @bai.</small></label><div id="ks"></div><div class="hang"><button class="nut phu" data-a="xemtruoc">Kiểm tra và xem trước</button><button class="nut" data-a="luubai">Lưu cho học sinh</button></div><div id="xt" style="margin-top:22px"></div>`);
   }
 };
-Object.assign(MAN, MAN_HSG, MAN_DX, MAN_CN);
+Object.assign(MAN, MAN_HSG, MAN_DX);
 /* Tổng kết đề đã làm của một học sinh, cho trang Lớp */
 function tkDe(x) {
   const hsa = x.de.filter(d => /^hsa\d\d$/.test(d.id)), du = x.de.filter(d => /^hsa\d\df$/.test(d.id)), hk = x.de.filter(d => !kyDe(d.id)), nh = {};
@@ -415,6 +415,7 @@ const dsCho = () => (S.cho || []).filter(x => !S.man.ma || x.lop === S.man.ma);
 const veCho = () => { const ds = dsCho(); return !ds.length ? "" : `<section class="the" style="margin-bottom:18px"><h3>Chờ duyệt (${ds.length})</h3><p class="mo">Các em này chưa vào app được cho đến khi thầy duyệt.</p>${ds.map(x => `<div class="dong"><div><b>${thoat(x.ten)}</b><br><span class="mo">${thoat(x.email)}<br>${S.man.ma ? "" : `Lớp ${thoat(x.lop)}, `}đăng ký ${new Date(x.tao).toLocaleDateString("vi-VN")}</span></div><button data-a="tuchoi" data-v="${thoat(x.uid)}" style="color:var(--do)">Từ chối</button><button class="duyet" data-a="duyet" data-v="${thoat(x.uid)}">Duyệt</button></div>`).join("")}${ds.length > 1 ? `<button class="nut rong" style="margin-top:14px" data-a="duyethet">Duyệt tất cả ${ds.length} em</button>` : ""}</section>`; };
 async function taiHS(ma) { S.hs = null; ve(); try { const [h] = await Promise.all([Kho.hocSinh(ma), taiGiao(), taiTD(ma)]); S.hs = h.sort((a, b) => a.ten.trim().split(/\s+/).pop().localeCompare(b.ten.trim().split(/\s+/).pop(), "vi")); } catch (e) { S.hs = []; bao(loiMang(e)); } if (S.man.ma === ma && S.man.ten !== "giao") ve(); }
 async function vaoApp(u) {
+  nhanCN(u);
   S.nguoi = u; S.hoSo = null; S.khoaTK = false; S.cho = null; S.lt = null; S.nhap = {}; S.thi = u ? nho.doc("thi." + u.uid, null) : null; if (S.thi && vanCu(S.thi.de, S.thi)) { S.thi = null; nho.xoa("thi." + u.uid); } S.ds = null; S.tdl = null; S.ks = null;
   if (u) {
     $("#app").innerHTML = '<p class="cho">Đang mở bài học…</p>';
@@ -1548,7 +1549,7 @@ const LAM = {
     else if (m === "kslam" || m === "lotrinh") di("hoc");
     else if (m === "hs1") { const { uid, tu, ma, tl } = S.man; di(tu || "lop", { ma, tl }); const o = [...document.querySelectorAll("[data-a=xemhs]")].find(x => x.dataset.v === uid && !tu); if (o) o.scrollIntoView({ block: "center" }); }
     else if (m === "theobai" || m === "giao" || m === "giaoct" || m === "thidua" || m === "kslop") di("lop", { ma: S.man.ma, tl: S.man.tl });
-    else if (m === "bai" || m === "de" || m === "kqthi" || m === "chuong" || m === "chuyennha") di("hoc"); else if (m === "hd" || m === "xoatk") di("tk"); else if (m === "xemcau") di("kqthi", { id: S.man.id }); else if (m === "lop") { di("lop"); taiLop(); }
+    else if (m === "bai" || m === "de" || m === "kqthi" || m === "chuong") di("hoc"); else if (m === "hd" || m === "xoatk") di("tk"); else if (m === "xemcau") di("kqthi", { id: S.man.id }); else if (m === "lop") { di("lop"); taiLop(); }
     else if (m === "soan") { S.nhap = {}; S.man.id ? di("suand", { id: S.man.id }) : di("nd"); } else di("nd");
   },
   lam(v) { const b = layBai(v); nho.xoa(khoaBai(v)); batDau(v, b.ten, b.cau); },
